@@ -1,0 +1,83 @@
+﻿@{
+    ViewData["Title"] = "Home Page";
+    ViewData["ActivePage"] = "Home";
+}
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1 class="display-4">Welcome to BrandNest</h1>
+        <p class="lead">A multi-brand identity, discovery, and engagement hub.</p>
+        <p>BrandNest helps brands, influencers, and members connect, collaborate, and grow.</p>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">Get Started</div>
+            <div class="card-body">
+                @if (!User.Identity.IsAuthenticated)
+                {
+                    <p>Create an account as a Brand Owner, Member, or Influencer.</p>
+                    <a asp-action="Register" asp-controller="Account" class="btn btn-primary">Register</a>
+                }
+                else
+                {
+                    <p>You are signed in as <strong>@User.Identity.Name</strong> (@User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value).</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card mb-3">
+            <div class="card-header">Discover Influencers</div>
+            <div class="card-body">
+                <p class="card-text">Brand owners can browse influencer profiles and find collaboration partners.</p>
+                @if (User.IsInRole("BrandOwner") || User.IsInRole("Influencer"))
+                {
+                    <a asp-action="Index" asp-controller="InfluencerMatch" class="btn btn-sm btn-outline-primary">Browse Influencers</a>
+                }
+                else
+                {
+                    <a asp-action="Login" asp-controller="Account" class="btn btn-sm btn-outline-primary">Log in to browse</a>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card mb-3">
+            <div class="card-header">Collaboration Proposals</div>
+            <div class="card-body">
+                <p class="card-text">Create and negotiate collaboration proposals with influencers.</p>
+                @if (User.IsInRole("BrandOwner"))
+                {
+                    <a asp-action="Index" asp-controller="Proposal" class="btn btn-sm btn-outline-primary">Manage Proposals</a>
+                }
+                else
+                {
+                    <a asp-action="Login" asp-controller="Account" class="btn btn-sm btn-outline-primary">Log in</a>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card mb-3">
+            <div class="card-header">Brand Verification</div>
+            <div class="card-body">
+                <p class="card-text">Brand owners can submit verification requests to earn a verified badge.</p>
+                @if (User.IsInRole("BrandOwner"))
+                {
+                    <a asp-action="Index" asp-controller="Verification" class="btn btn-sm btn-outline-primary">Verify Your Brand</a>
+                }
+                else if (User.IsInRole("Admin"))
+                {
+                    <a asp-action="Pending" asp-controller="Verification" class="btn btn-sm btn-outline-primary">Review Requests</a>
+                }
+                else
+                {
+                    <a asp-action="Login" asp-controller="Account" class="btn btn-sm btn-outline-primary">Log in</a>
+                }
+            </div>
+        </div>
+    </div>
+</div>
