@@ -62,6 +62,17 @@
             @(User.Identity.Name ?? "User") (@User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value)
         </a>
         <ul class="dropdown-menu dropdown-menu-end">
+            @if (User.IsInRole("Influencer"))
+            {
+                <li><a class="dropdown-item" asp-area="" asp-controller="InfluencerMatch" asp-action="MyProfile">My Influencer Profile</a></li>
+                <li><a class="dropdown-item" asp-area="" asp-controller="InfluencerMatch" asp-action="FindBrands">Find Matching Brands</a></li>
+                <li><hr class="dropdown-divider" /></li>
+            }
+            @if (User.IsInRole("BrandOwner"))
+            {
+                <li><a class="dropdown-item" asp-area="" asp-controller="InfluencerMatch" asp-action="Match">Find Influencer Matches</a></li>
+                <li><hr class="dropdown-divider" /></li>
+            }
             <li><a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="Logout">Logout</a></li>
         </ul>
     </li>
