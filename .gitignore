@@ -1,0 +1,36 @@
+## .NET
+bin/
+obj/
+*/[Bb]in/
+*/[Oo]bj/
+*.user
+*.suo
+*.cache
+*.dotcover
+*.nupkg
+*.snupkg
+**/[Rr]elease/
+**/[Dd]ebug*/
+
+## Visual Studio
+.vs/
+*.csproj.user
+*.sln.ide/
+.idea/
+
+## ASP.NET Core
+appsettings.Development.json
+launchSettings.json
+
+## Uploads
+wwwroot/uploads/
+
+## Temporary files
+*.tmp
+*.log
+
+## Kilo / editor
+.vscode/
+
+## Local .NET tools
+dotnet-tools.json
