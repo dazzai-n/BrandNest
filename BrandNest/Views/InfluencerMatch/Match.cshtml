@@ -1,0 +1,86 @@
+@model BrandNest.Controllers.MatchFilterViewModel
+@{
+    ViewData["Title"] = "Find Influencer Matches";
+    ViewData["ActivePage"] = "InfluencerMatch";
+}
+
+<h1 class="mb-4">Find Influencer Matches</h1>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Select Your Brand & Filters</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" asp-action="Match">
+                    <div asp-validation-summary="All" class="text-danger"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="BrandId" class="form-label"></label>
+                        <select asp-for="BrandId" asp-items="@(ViewData["Brands"] as IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)" class="form-select"></select>
+                        <span asp-validation-for="BrandId" class="text-danger"></span>
+                        <div class="form-text">Choose one of your brands to find matching influencers.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Budget" class="form-label"></label>
+                        <input asp-for="Budget" class="form-control" step="100" />
+                        <span asp-validation-for="Budget" class="text-danger"></span>
+                        <div class="form-text">Optional: override the brand's collaboration budget for this search.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Location" class="form-label"></label>
+                        <input asp-for="Location" class="form-control" placeholder="e.g., New York, USA" />
+                        <span asp-validation-for="Location" class="text-danger"></span>
+                        <div class="form-text">Optional: filter by influencer location (exact match).</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="MinAudience" class="form-label"></label>
+                        <input asp-for="MinAudience" class="form-control" placeholder="e.g., 50000" min="0" />
+                        <span asp-validation-for="MinAudience" class="text-danger"></span>
+                        <div class="form-text">Optional: minimum audience size for matches.</div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Find Matches</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary ms-2">Back to Directory</a>
+                </form>
+            </div>
+        </div>
+
+        @if (ViewData["SelectedBrand"] != null)
+        {
+            var brand = ViewData["SelectedBrand"] as BrandNest.Models.Brand;
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Selected Brand: @brand?.Name</h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-1"><strong>Category:</strong> @brand?.Category?.Name</p>
+                    <p class="mb-1"><strong>Collaboration Budget:</strong> @(brand?.CollaborationBudget?.ToString("C0") ?? "Not set")</p>
+                    <p class="mb-0"><strong>Verified:</strong> @(brand?.IsVerified == true ? "Yes" : "No")</p>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">How Matching Works</h5>
+            </div>
+            <div class="card-body">
+                <p class="small">The match score (0-100) is calculated from:</p>
+                <ul class="small">
+                    <li><strong>Category Match (40 pts):</strong> Brand category matches influencer's content category</li>
+                    <li><strong>Budget Fit (30 pts):</strong> Brand budget falls within influencer's budget range</li>
+                    <li><strong>Audience Size (20 pts):</strong> Influencer meets your minimum audience requirement</li>
+                    <li><strong>Location Match (10 pts):</strong> Exact location match</li>
+                </ul>
+                <p class="small text-muted mb-0">Only available influencers are shown. Results are ranked by total score.</p>
+            </div>
+        </div>
+    </div>
+</div>
