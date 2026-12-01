@@ -70,7 +70,9 @@ public static class DbSeeder
             var fashionCat = categoryByName["Fashion"];
             var techCat = categoryByName["Tech"];
 
-            if (!await context.Brands.AnyAsync(b => b.Name == "Urban Threads"))
+            // Urban Threads
+            var urbanThreads = await context.Brands.FirstOrDefaultAsync(b => b.Name == "Urban Threads");
+            if (urbanThreads == null)
             {
                 context.Brands.Add(new Brand
                 {
@@ -78,11 +80,20 @@ public static class DbSeeder
                     Description = "Streetwear fashion brand.",
                     IsVerified = true,
                     CategoryId = fashionCat.Id,
-                    OwnerId = brandOwner1.Id
+                    OwnerId = brandOwner1.Id,
+                    CollaborationBudget = 1500m
                 });
             }
+            else
+            {
+                urbanThreads.CollaborationBudget = 1500m;
+                urbanThreads.IsVerified = true;
+                context.Brands.Update(urbanThreads);
+            }
 
-            if (!await context.Brands.AnyAsync(b => b.Name == "GadgetHub"))
+            // GadgetHub
+            var gadgetHub = await context.Brands.FirstOrDefaultAsync(b => b.Name == "GadgetHub");
+            if (gadgetHub == null)
             {
                 context.Brands.Add(new Brand
                 {
@@ -90,50 +101,21 @@ public static class DbSeeder
                     Description = "Consumer electronics and accessories.",
                     IsVerified = false,
                     CategoryId = techCat.Id,
-                    OwnerId = brandOwner2.Id
+                    OwnerId = brandOwner2.Id,
+                    CollaborationBudget = 3000m
                 });
+            }
+            else
+            {
+                gadgetHub.CollaborationBudget = 3000m;
+                context.Brands.Update(gadgetHub);
             }
             await context.SaveChangesAsync();
 
             // --- Influencer profiles ---
-            if (!await context.InfluencerProfiles.AnyAsync(p => p.UserId == influencer1.Id))
-            {
-                context.InfluencerProfiles.Add(new InfluencerProfile
-                {
-                    UserId = influencer1.Id,
-                    ContentCategory = "Fashion",
-                    AudienceSize = "50k-100k",
-                    Location = "New York, USA",
-                    BudgetRange = "$500-$2000",
-                    AudienceInfo = "Mostly Gen Z, fashion-focused."
-                });
-            }
-
-            if (!await context.InfluencerProfiles.AnyAsync(p => p.UserId == influencer2.Id))
-            {
-                context.InfluencerProfiles.Add(new InfluencerProfile
-                {
-                    UserId = influencer2.Id,
-                    ContentCategory = "Tech",
-                    AudienceSize = "100k-500k",
-                    Location = "London, UK",
-                    BudgetRange = "$1000-$5000",
-                    AudienceInfo = "Tech enthusiasts, gadget reviewers."
-                });
-            }
-
-            if (!await context.InfluencerProfiles.AnyAsync(p => p.UserId == influencer3.Id))
-            {
-                context.InfluencerProfiles.Add(new InfluencerProfile
-                {
-                    UserId = influencer3.Id,
-                    ContentCategory = "Beauty",
-                    AudienceSize = "10k-50k",
-                    Location = "Toronto, Canada",
-                    BudgetRange = "$200-$1000",
-                    AudienceInfo = "Skincare and makeup community."
-                });
-            }
+            await UpdateInfluencerProfileAsync(context, influencer1.Id, "Fashion", "50k-100k", "New York, USA", "$500-$2000", 500m, 2000m, "Mostly Gen Z, fashion-focused.", "Fashion influencer passionate about streetwear and sustainable fashion. 5+ years creating content for major brands.", true);
+            await UpdateInfluencerProfileAsync(context, influencer2.Id, "Tech", "100k-500k", "London, UK", "$1000-$5000", 1000m, 5000m, "Tech enthusiasts, gadget reviewers.", "Tech reviewer and YouTuber specializing in smartphones, laptops, and smart home devices. Honest reviews for tech-savvy audience.", true);
+            await UpdateInfluencerProfileAsync(context, influencer3.Id, "Beauty", "10k-50k", "Toronto, Canada", "$200-$1000", 200m, 1000m, "Skincare and makeup community.", "Beauty content creator focusing on skincare routines, makeup tutorials, and product reviews for sensitive skin.", true);
 
             await context.SaveChangesAsync();
             logger.LogInformation("Database seeding completed.");
@@ -142,6 +124,51 @@ public static class DbSeeder
         {
             logger.LogError(ex, "An error occurred while seeding the database.");
             throw;
+        }
+    }
+
+    private static async Task UpdateInfluencerProfileAsync(
+        AppDbContext context,
+        string userId,
+        string contentCategory,
+        string audienceSize,
+        string? location,
+        string? budgetRange,
+        decimal? budgetMin,
+        decimal? budgetMax,
+        string? audienceInfo,
+        string? bio,
+        bool isAvailable)
+    {
+        var profile = await context.InfluencerProfiles.FirstOrDefaultAsync(p => p.UserId == userId);
+        if (profile == null)
+        {
+            context.InfluencerProfiles.Add(new InfluencerProfile
+            {
+                UserId = userId,
+                ContentCategory = contentCategory,
+                AudienceSize = audienceSize,
+                Location = location,
+                BudgetRange = budgetRange,
+                BudgetMin = budgetMin,
+                BudgetMax = budgetMax,
+                AudienceInfo = audienceInfo,
+                Bio = bio,
+                IsAvailable = isAvailable
+            });
+        }
+        else
+        {
+            profile.ContentCategory = contentCategory;
+            profile.AudienceSize = audienceSize;
+            profile.Location = location;
+            profile.BudgetRange = budgetRange;
+            profile.BudgetMin = budgetMin;
+            profile.BudgetMax = budgetMax;
+            profile.AudienceInfo = audienceInfo;
+            profile.Bio = bio;
+            profile.IsAvailable = isAvailable;
+            context.InfluencerProfiles.Update(profile);
         }
     }
 
