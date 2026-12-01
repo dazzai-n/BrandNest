@@ -30,6 +30,23 @@ public class InfluencerProfile
     [StringLength(100)]
     public string? BudgetRange { get; set; }
 
+    /// <summary>
+    /// Minimum budget the influencer accepts (for numeric comparison).
+    /// </summary>
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal? BudgetMin { get; set; }
+
+    /// <summary>
+    /// Maximum budget the influencer accepts (for numeric comparison).
+    /// </summary>
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal? BudgetMax { get; set; }
+
     [StringLength(1000)]
     public string? AudienceInfo { get; set; }
+
+    [StringLength(2000)]
+    public string? Bio { get; set; }
+
+    public bool IsAvailable { get; set; } = true;
 }
