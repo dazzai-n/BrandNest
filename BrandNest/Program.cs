@@ -12,7 +12,8 @@ builder.Services.AddControllersWithViews();
 // Entity Framework Core with MySQL (Oracle provider).
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
-    var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+    var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+        ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
     options.UseMySQL(connectionString);
 });
 

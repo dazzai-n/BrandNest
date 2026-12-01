@@ -13,15 +13,15 @@
         <div class="card">
             <div class="card-header">Get Started</div>
             <div class="card-body">
-                @if (!User.Identity.IsAuthenticated)
-                {
-                    <p>Create an account as a Brand Owner, Member, or Influencer.</p>
-                    <a asp-action="Register" asp-controller="Account" class="btn btn-primary">Register</a>
-                }
-                else
-                {
-                    <p>You are signed in as <strong>@User.Identity.Name</strong> (@User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value).</p>
-                }
+@if (User.Identity?.IsAuthenticated != true)
+{
+    <p>Create an account as a Brand Owner, Member, or Influencer.</p>
+    <a asp-action="Register" asp-controller="Account" class="btn btn-primary">Register</a>
+}
+else
+{
+    <p>You are signed in as <strong>@(User.Identity.Name ?? "User")</strong> (@User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value).</p>
+}
             </div>
         </div>
     </div>
