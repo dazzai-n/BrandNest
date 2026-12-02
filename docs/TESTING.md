@@ -234,3 +234,44 @@ page-load ConcurrencyToken; a mismatch returns "Please refresh and try again."
 Note: all self-created test rows (proposals 7 & 8, collaborations 3 & 4, their
 deliverables/activities/notifications) were deleted after the run; the seeded proposals
 (1, 2, 5) and their collaborations (1, 2) were left untouched.
+
+## R14 Extended Verification (EXECUTED — curl.exe -k, per-user cookie jars, tokens scraped from each page; DB state read back after every POST)
+
+All cases below were actually run against the app on https://localhost:7023. "status" is the
+real deliverable/stage value read back from MySQL after the request.
+
+| # | Case | Real result | Status |
+|---|------|-------------|--------|
+| a | Influencer submits `javascript:`, `data:`, `ftp:`, and a relative URL, then https | first four -> Deliverable Status stays 0 (refused); `https://example.com/ok` -> Status 1 (Submitted) | Passed (HTTP-level) |
+| b | BrandOwner POST SubmitDeliverable | 302; Deliverable Status stays 0 (refused) | Passed (HTTP-level) |
+| c | SubmitForReview while a deliverable is Pending | 302; Stage stays 0 (refused) | Passed (HTTP-level) |
+| d1 | StartReview at Stage 0 (before submission) | 302; Stage stays 0 (refused) | Passed (HTTP-level) |
+| d2 | Complete while any deliverable not Approved | 302; Stage stays 2 (refused) | Passed (HTTP-level) |
+| d3 | Complete when all Approved | 302; Stage -> 3 (Completed) | Passed (HTTP-level) |
+| d4 | After Completed: submit / submit-for-review / approve / revise / add / complete | all 302; Status stays 2, Stage stays 3, deliverable count unchanged (all refused) | Passed (HTTP-level) |
+| e1 | RequestRevision with empty feedback | 302; Deliverable Status stays 1 (refused) | Passed (HTTP-level) |
+| e2 | RequestRevision with feedback | 302; Status -> 3 (RevisionRequested), Stage -> 0 (Accepted) | Passed (HTTP-level) |
+| f | AddDeliverable with a past due date | 302; deliverable count unchanged (refused) | Passed (HTTP-level) |
+| g1 | member GET /Collaboration/Mine and /Details/5 | 302 -> /Account/AccessDenied | Passed (HTTP-level) |
+| g2 | admin GET /Collaboration/Mine and /Details/5 | 302 -> /Account/AccessDenied | Passed (HTTP-level) |
+| g3 | anonymous GET Mine and Details/5 | 302 -> /Account/Login?ReturnUrl=... | Passed (HTTP-level) |
+| g4 | owner2 (BrandOwner, not a party) GET /Details/5 | 404 | Passed (HTTP-level) |
+| g5 | inf2 (Influencer, unrelated) GET /Details/5 | 404 | Passed (HTTP-level) |
+| h | Seeder backfill idempotent: counts before / after restart 1 / after restart 2 | 2 colls / 2 delivs / 2 acts each time; proposals 2 and 5 each have exactly 1 collaboration | Passed (HTTP-level + DB) |
+| i | Accept a proposal whose ContentDeliverables is only separators (`;;; , ,`) | exactly 1 deliverable, Title = "Content for campaign" | Passed (HTTP-level + DB) |
+| j1 | Navbar "Collaborations" link | owner1 sees it with href="/Collaboration/Mine"; member and anonymous do not | Passed (HTTP-level) |
+| j2 | Logout (POST with anti-forgery) | 302 -> / | Passed (HTTP-level) |
+| k | State-changing forms | every form in Views/Collaboration is `method="post"` with a hidden `ConcurrencyToken` (anti-forgery auto-injected); the only `method="get"` form is the Mine filter; other `asp-action` items are view-only links | Passed (static inspection) |
+| l | HTML encoding + link safety | submitted URL/notes containing `<script>` render as `&lt;script&gt;` (no raw `<script>`); submission link has `rel="noopener noreferrer"` | Passed (HTTP-level) |
+
+Note: all self-created rows from this run (proposals 11 & 12, collaborations 5 & 6 and their
+deliverables/activities/notifications) were deleted afterwards; seeded proposals (1, 2, 5) and
+collaborations (1, 2) were left untouched.
+
+### Not tested / caveats
+- No DB-level two-user race was simulated; stale protection was tested sequentially (old token refused).
+- The 20-deliverable cap and 200-char truncation are enforced in code but were not exercised over HTTP.
+- AddDeliverable success while Stage = ContentSubmitted/UnderReview was not exercised (only past-due and completed refusals).
+- Notification rows were observed but not asserted per action.
+- The failed-Approve redirect fix (hidden CollaborationId) was verified by code inspection + the d4 refusal; not re-run end-to-end after the fix.
+- No unit-test project exists in the repo (per project rules); all tests are external curl scripts kept outside the repo.
