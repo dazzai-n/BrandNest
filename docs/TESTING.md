@@ -163,3 +163,25 @@ Test proposal P = id 3 (Urban Threads→inf1) created during the run. Demo passw
 | P10 | Timeline history on proposal 3 | 200 (DB) | Entries: Created(owner1,1200) → CounterOffer(inf1,1500) → Accept(owner1) | Passed (HTTP-level) |
 | P11 | Mine list for owner1 and inf1 | 200 | Both see "Summer Streetwear Campaign" | Passed (HTTP-level) |
 | P12 | Navbar "Proposals" link | 200 | owner1 sees it; member does not | Passed (HTTP-level) |
+
+## R13 Turn-Based Counter & Stale-Offer Protection (EXECUTED — curl.exe -k, fresh per-user cookie jars, real running app, anti-forgery + ConcurrencyToken scraped from live forms)
+
+Turn-based rule: a party may counter only when they did NOT make the latest offer
+(`LastOfferBy != userId`); the creator therefore cannot counter until the influencer
+responds. Stale-offer protection: every form submits the `ConcurrencyToken` it was
+rendered with; the service refuses the action if the stored token no longer matches.
+Test proposal = new Id 4 (Urban Threads→inf1), deleted afterwards.
+
+| # | Test | Real Status | Real Outcome | Status |
+|---|------|-------------|--------------|--------|
+| T1 | owner1 POST Counter immediately after creating (creator, turn-based) | 302 | "Wait for the other party to respond before sending another offer." | Passed (HTTP-level) |
+| T2 | inf1 POST Counter (LastOfferBy=owner1) | 302 | Allowed → Negotiating, Budget 1200, LastOfferBy=inf1 | Passed (HTTP-level) |
+| T3 | owner1 POST Counter (LastOfferBy=inf1) | 302 | Allowed → Budget 1300, LastOfferBy=owner1 | Passed (HTTP-level) |
+| T4 | owner1 POST Counter again (2nd in a row) | 302 | "Wait for the other party to respond before sending another offer." (Budget unchanged 1300) | Passed (HTTP-level) |
+| T5 | Stale Accept: owner1 loads page (token T), inf1 sends message (token→T'), owner1 POSTs old Accept with T | 302 | "This proposal was just updated by the other party. Please refresh and try again." (status still Negotiating) | Passed (HTTP-level) |
+| T6 | Message allowed both sides while open | 302 | owner1 message + inf1 message both accepted and shown in timeline | Passed (HTTP-level) |
+
+Note: the literal "owner1 loads, then inf1 counters, then owner1 stale-Accepts" is
+impossible under turn-based (inf1 cannot counter while LastOfferBy=inf1, which is
+exactly when owner1 has the Accept button), so T5 uses an inf1 **message** (allowed
+for both parties at any time) to rotate the token and make owner1's Accept stale.
