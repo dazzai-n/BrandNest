@@ -18,6 +18,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Brand> Brands { get; set; }
     public DbSet<InfluencerProfile> InfluencerProfiles { get; set; }
     public DbSet<Notification> Notifications { get; set; }
+    public DbSet<CollaborationProposal> CollaborationProposals { get; set; }
+    public DbSet<ProposalNegotiationEntry> ProposalNegotiationEntries { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -62,6 +64,42 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
              .WithMany()
              .HasForeignKey(x => x.UserId)
              .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // R13: Collaboration proposals and their negotiation history.
+        // Restrict delete everywhere so history is never destroyed by a cascade.
+        modelBuilder.Entity<CollaborationProposal>(b =>
+        {
+            b.HasOne(x => x.Brand)
+             .WithMany()
+             .HasForeignKey(x => x.BrandId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            b.HasOne(x => x.InfluencerProfile)
+             .WithMany()
+             .HasForeignKey(x => x.InfluencerProfileId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            b.HasOne(x => x.LastOfferByUser)
+             .WithMany()
+             .HasForeignKey(x => x.LastOfferBy)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            b.HasMany(x => x.Entries)
+             .WithOne(x => x.Proposal)
+             .HasForeignKey(x => x.ProposalId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            // Concurrency token is a Guid rotated on each transition (see service).
+            b.Property(x => x.ConcurrencyToken).IsConcurrencyToken();
+        });
+
+        modelBuilder.Entity<ProposalNegotiationEntry>(b =>
+        {
+            b.HasOne(x => x.Sender)
+             .WithMany()
+             .HasForeignKey(x => x.SenderUserId)
+             .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }
