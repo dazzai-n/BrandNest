@@ -118,18 +118,21 @@
                     @if (Model.CanAccept)
                     {
                         <form method="post" asp-action="Accept" asp-route-id="@Model.Id" class="mb-2">
+                            <input type="hidden" name="ConcurrencyToken" value="@Model.ConcurrencyToken" />
                             <button type="submit" class="btn btn-success w-100">Accept Proposal</button>
                         </form>
                     }
                     @if (Model.CanReject)
                     {
                         <form method="post" asp-action="Reject" asp-route-id="@Model.Id" class="mb-2">
+                            <input type="hidden" name="ConcurrencyToken" value="@Model.ConcurrencyToken" />
                             <button type="submit" class="btn btn-danger w-100">Reject Proposal</button>
                         </form>
                     }
                     @if (Model.CanWithdraw)
                     {
                         <form method="post" asp-action="Withdraw" asp-route-id="@Model.Id" class="mb-2">
+                            <input type="hidden" name="ConcurrencyToken" value="@Model.ConcurrencyToken" />
                             <button type="submit" class="btn btn-outline-secondary w-100">Withdraw Proposal</button>
                         </form>
                     }
@@ -139,6 +142,7 @@
                         <h6>Send a counter-offer</h6>
                         <form method="post" asp-action="Counter">
                             <input type="hidden" asp-for="Id" name="ProposalId" />
+                            <input type="hidden" name="ConcurrencyToken" value="@Model.ConcurrencyToken" />
                             <div class="mb-2">
                                 <textarea name="Message" class="form-control" rows="2" placeholder="Your message" required></textarea>
                             </div>
@@ -159,6 +163,7 @@
                         <h6>Send a message</h6>
                         <form method="post" asp-action="Message">
                             <input type="hidden" asp-for="Id" name="ProposalId" />
+                            <input type="hidden" name="ConcurrencyToken" value="@Model.ConcurrencyToken" />
                             <div class="mb-2">
                                 <textarea name="Message" class="form-control" rows="2" placeholder="Your message" required></textarea>
                             </div>
@@ -180,10 +185,11 @@
         <div class="card">
             <div class="card-header"><h5 class="mb-0">Status Rules</h5></div>
             <div class="card-body small">
+                <p class="mb-1"><strong>Counter</strong> &mdash; turn-based: only the party who did not make the latest offer.</p>
                 <p class="mb-1"><strong>Accept</strong> &mdash; only by the party who did not make the latest offer.</p>
                 <p class="mb-1"><strong>Reject</strong> &mdash; influencer only.</p>
                 <p class="mb-1"><strong>Withdraw</strong> &mdash; brand owner only.</p>
-                <p class="mb-0 text-muted">Accepted, Rejected and Withdrawn are final.</p>
+                <p class="mb-0 text-muted">Messages are allowed for both parties while open. Accepted, Rejected and Withdrawn are final.</p>
             </div>
         </div>
     </div>

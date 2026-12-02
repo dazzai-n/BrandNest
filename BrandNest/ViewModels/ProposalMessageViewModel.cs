@@ -12,4 +12,7 @@ public class ProposalMessageViewModel
     public string Message { get; set; } = string.Empty;
 
     public int ProposalId { get; set; }
+
+    /// <summary>Token as it was when the page was loaded (stale-offer protection).</summary>
+    public Guid ConcurrencyToken { get; set; }
 }

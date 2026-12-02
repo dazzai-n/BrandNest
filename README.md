@@ -71,7 +71,13 @@ The `DbSeeder` runs automatically in Development and creates roles, categories, 
 - **Create Proposal** (`/Proposal/Create`): BrandOwners send a proposal to an influencer (brand dropdown limited to their own brands, title, requirements, deliverables, budget, deadline). Server validates ownership, influencer availability, budget > 0, future deadline, and only one open proposal per brand+influencer pair.
 - **My Proposals** (`/Proposal/Mine`): Both BrandOwners and Influencers see proposals they are part of, filterable by status (Pending, Negotiating, Accepted, Rejected, Withdrawn) with status badges and an empty state.
 - **Negotiation** (`/Proposal/Details/{id}`): Full timeline (Created, Message, CounterOffer, Accept, Reject, Withdraw) plus current terms. Only the actions available to the current user are shown, each as a POST form with anti-forgery.
-- **Status rules**: Pending → Negotiating on a counter-offer; Pending/Negotiating → Accepted only by the party who did NOT make the latest offer; Rejected by the influencer only; Withdrawn by the brand owner only; Accepted/Rejected/Withdrawn are final.
+- **Status rules**: Pending → Negotiating on a counter-offer; counter-offers are turn-based (only the party who did NOT make the latest offer may counter); Pending/Negotiating → Accepted only by the party who did NOT make the latest offer; Rejected by the influencer only; Withdrawn by the brand owner only; Accepted/Rejected/Withdrawn are final. Messages are allowed for both parties while open.
+
+| State | Counter | Message | Accept | Reject | Withdraw |
+|---|---|---|---|---|---|
+| Pending | party who did NOT make last offer | either | party who did NOT make last offer | influencer | brand owner |
+| Negotiating | party who did NOT make last offer | either | party who did NOT make last offer | influencer | brand owner |
+| Accepted / Rejected / Withdrawn | — (final) | — | — | — | — |
 - **Concurrency**: a `ConcurrencyToken` is rotated on every transition so two users cannot transition the same proposal at once.
 - **Notifications**: every transition notifies the other party via `INotificationService`.
 - **R14 hook**: `OnProposalAcceptedAsync` only sets the status and notifies in R13; R14 will extend it to create the Collaboration and Deliverables.

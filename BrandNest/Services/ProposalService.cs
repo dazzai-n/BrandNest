@@ -13,14 +13,18 @@ namespace BrandNest.Services;
 /// R13 collaboration proposal &amp; negotiation workflow.
 ///
 /// State machine (open = Pending or Negotiating):
-///   Pending --counter--> Negotiating
+///   Pending --counter (turn-based)--> Negotiating
 ///   Pending/Negotiating --accept (by the party who did NOT make the last offer)--> Accepted
 ///   Pending/Negotiating --reject (influencer only)--> Rejected
 ///   Pending/Negotiating --withdraw (brand owner only)--> Withdrawn
 /// Accepted / Rejected / Withdrawn are final.
+/// Counter is turn-based: only the party who did NOT make the latest offer may counter.
+/// Messages are allowed for both parties while the proposal is open.
 ///
-/// Concurrency: every transition rotates the proposal's ConcurrencyToken; a stale
-/// token raises DbUpdateConcurrencyException, which is reported as a friendly error.
+/// Concurrency / stale-offer protection: every transition rotates the proposal's
+/// ConcurrencyToken, and each action compares the token submitted with the page
+/// against the stored token; a mismatch (or a stale token on save) is reported as a
+/// friendly "refresh and try again" error.
 /// </summary>
 public class ProposalService : IProposalService
 {
@@ -34,6 +38,11 @@ public class ProposalService : IProposalService
     }
 
     private static bool IsOpen(ProposalStatus s) => s is ProposalStatus.Pending or ProposalStatus.Negotiating;
+
+    // Stale-offer protection: the token the user's page was rendered with must still
+    // match the stored token; otherwise the proposal changed after they loaded it.
+    private const string StaleTokenMessage = "This proposal was just updated by the other party. Please refresh and try again.";
+    private static bool TokenMatches(CollaborationProposal p, Guid expectedToken) => p.ConcurrencyToken == expectedToken;
 
     // ---- Create -----------------------------------------------------------
 
@@ -187,10 +196,12 @@ public class ProposalService : IProposalService
             LastOfferByName = proposal.LastOfferByUser?.Name,
             CreatedAt = proposal.CreatedAt,
             UpdatedAt = proposal.UpdatedAt,
+            ConcurrencyToken = proposal.ConcurrencyToken,
             IsBrandOwner = isBrandOwner,
             IsInfluencer = isInfluencer,
             // Accept only by the party who did NOT make the latest offer.
-            CanCounter = open,
+            // Counter is turn-based too: you may only counter after the other party has responded.
+            CanCounter = open && proposal.LastOfferBy != userId,
             CanMessage = open,
             CanAccept = open && proposal.LastOfferBy != userId,
             CanReject = open && isInfluencer,
@@ -214,14 +225,22 @@ public class ProposalService : IProposalService
 
     // ---- Counter ----------------------------------------------------------
 
-    public async Task<ProposalActionResult?> SendCounterAsync(string userId, int id, ProposalCounterViewModel model)
+    public async Task<ProposalActionResult?> SendCounterAsync(string userId, int id, Guid expectedToken, ProposalCounterViewModel model)
     {
         var proposal = await LoadAsync(id);
         if (proposal == null) return null;
         if (!IsParty(proposal, userId)) return null;
 
+        // Stale-offer protection: refuse if the proposal changed since the page was loaded.
+        if (!TokenMatches(proposal, expectedToken))
+            return ProposalActionResult.Fail(StaleTokenMessage);
+
         if (!IsOpen(proposal.Status))
             return ProposalActionResult.Fail("This proposal is closed and can no longer be negotiated.");
+
+        // Turn-based: you may only counter after the other party has responded.
+        if (proposal.LastOfferBy == userId)
+            return ProposalActionResult.Fail("Wait for the other party to respond before sending another offer.");
 
         if (model.ProposedBudget.HasValue && model.ProposedBudget.Value <= 0)
             return ProposalActionResult.Fail("Proposed budget must be greater than 0.");
@@ -256,11 +275,15 @@ public class ProposalService : IProposalService
 
     // ---- Accept -----------------------------------------------------------
 
-    public async Task<ProposalActionResult?> AcceptAsync(string userId, int id)
+    public async Task<ProposalActionResult?> AcceptAsync(string userId, int id, Guid expectedToken)
     {
         var proposal = await LoadAsync(id);
         if (proposal == null) return null;
         if (!IsParty(proposal, userId)) return null;
+
+        // Stale-offer protection: refuse if the proposal changed since the page was loaded.
+        if (!TokenMatches(proposal, expectedToken))
+            return ProposalActionResult.Fail(StaleTokenMessage);
 
         if (!IsOpen(proposal.Status))
             return ProposalActionResult.Fail("This proposal is closed.");
@@ -290,11 +313,15 @@ public class ProposalService : IProposalService
 
     // ---- Reject -----------------------------------------------------------
 
-    public async Task<ProposalActionResult?> RejectAsync(string userId, int id)
+    public async Task<ProposalActionResult?> RejectAsync(string userId, int id, Guid expectedToken)
     {
         var proposal = await LoadAsync(id);
         if (proposal == null) return null;
         if (!IsParty(proposal, userId)) return null;
+
+        // Stale-offer protection: refuse if the proposal changed since the page was loaded.
+        if (!TokenMatches(proposal, expectedToken))
+            return ProposalActionResult.Fail(StaleTokenMessage);
 
         if (!IsOpen(proposal.Status))
             return ProposalActionResult.Fail("This proposal is closed.");
@@ -322,11 +349,15 @@ public class ProposalService : IProposalService
 
     // ---- Withdraw ---------------------------------------------------------
 
-    public async Task<ProposalActionResult?> WithdrawAsync(string userId, int id)
+    public async Task<ProposalActionResult?> WithdrawAsync(string userId, int id, Guid expectedToken)
     {
         var proposal = await LoadAsync(id);
         if (proposal == null) return null;
         if (!IsParty(proposal, userId)) return null;
+
+        // Stale-offer protection: refuse if the proposal changed since the page was loaded.
+        if (!TokenMatches(proposal, expectedToken))
+            return ProposalActionResult.Fail(StaleTokenMessage);
 
         if (!IsOpen(proposal.Status))
             return ProposalActionResult.Fail("This proposal is closed.");
@@ -354,11 +385,15 @@ public class ProposalService : IProposalService
 
     // ---- Message ----------------------------------------------------------
 
-    public async Task<ProposalActionResult?> SendMessageAsync(string userId, int id, ProposalMessageViewModel model)
+    public async Task<ProposalActionResult?> SendMessageAsync(string userId, int id, Guid expectedToken, ProposalMessageViewModel model)
     {
         var proposal = await LoadAsync(id);
         if (proposal == null) return null;
         if (!IsParty(proposal, userId)) return null;
+
+        // Stale-offer protection: refuse if the proposal changed since the page was loaded.
+        if (!TokenMatches(proposal, expectedToken))
+            return ProposalActionResult.Fail(StaleTokenMessage);
 
         if (!IsOpen(proposal.Status))
             return ProposalActionResult.Fail("This proposal is closed; messages are no longer accepted.");

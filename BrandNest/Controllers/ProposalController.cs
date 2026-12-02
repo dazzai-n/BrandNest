@@ -126,7 +126,7 @@ public class ProposalController : Controller
         var userId = CurrentUserId;
         if (userId == null) return Challenge();
 
-        var result = await _proposalService.SendCounterAsync(userId, model.ProposalId, model);
+        var result = await _proposalService.SendCounterAsync(userId, model.ProposalId, model.ConcurrencyToken, model);
         if (result == null) return NotFound();
         if (!result.Success)
         {
@@ -142,12 +142,12 @@ public class ProposalController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Accept(int id)
+    public async Task<IActionResult> Accept(int id, Guid concurrencyToken)
     {
         var userId = CurrentUserId;
         if (userId == null) return Challenge();
 
-        var result = await _proposalService.AcceptAsync(userId, id);
+        var result = await _proposalService.AcceptAsync(userId, id, concurrencyToken);
         if (result == null) return NotFound();
         if (!result.Success)
         {
@@ -163,12 +163,12 @@ public class ProposalController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Reject(int id)
+    public async Task<IActionResult> Reject(int id, Guid concurrencyToken)
     {
         var userId = CurrentUserId;
         if (userId == null) return Challenge();
 
-        var result = await _proposalService.RejectAsync(userId, id);
+        var result = await _proposalService.RejectAsync(userId, id, concurrencyToken);
         if (result == null) return NotFound();
         if (!result.Success)
         {
@@ -184,12 +184,12 @@ public class ProposalController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Withdraw(int id)
+    public async Task<IActionResult> Withdraw(int id, Guid concurrencyToken)
     {
         var userId = CurrentUserId;
         if (userId == null) return Challenge();
 
-        var result = await _proposalService.WithdrawAsync(userId, id);
+        var result = await _proposalService.WithdrawAsync(userId, id, concurrencyToken);
         if (result == null) return NotFound();
         if (!result.Success)
         {
@@ -210,7 +210,7 @@ public class ProposalController : Controller
         var userId = CurrentUserId;
         if (userId == null) return Challenge();
 
-        var result = await _proposalService.SendMessageAsync(userId, model.ProposalId, model);
+        var result = await _proposalService.SendMessageAsync(userId, model.ProposalId, model.ConcurrencyToken, model);
         if (result == null) return NotFound();
         if (!result.Success)
         {

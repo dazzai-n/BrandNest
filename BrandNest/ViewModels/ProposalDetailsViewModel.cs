@@ -29,6 +29,9 @@ public class ProposalDetailsViewModel
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 
+    /// <summary>Token as rendered; forms submit it back for stale-offer protection.</summary>
+    public Guid ConcurrencyToken { get; set; }
+
     public bool IsBrandOwner { get; set; }
     public bool IsInfluencer { get; set; }
 

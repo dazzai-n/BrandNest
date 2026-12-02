@@ -24,19 +24,19 @@ public interface IProposalService
     Task<ProposalDetailsViewModel?> GetDetailsAsync(string userId, int id);
 
     /// <summary>Counter-offer. Null = not found / not a party (404).</summary>
-    Task<ProposalActionResult?> SendCounterAsync(string userId, int id, ProposalCounterViewModel model);
+    Task<ProposalActionResult?> SendCounterAsync(string userId, int id, Guid expectedToken, ProposalCounterViewModel model);
 
     /// <summary>Accept. Null = not found / not a party (404).</summary>
-    Task<ProposalActionResult?> AcceptAsync(string userId, int id);
+    Task<ProposalActionResult?> AcceptAsync(string userId, int id, Guid expectedToken);
 
     /// <summary>Reject (influencer only). Null = not found / not a party (404).</summary>
-    Task<ProposalActionResult?> RejectAsync(string userId, int id);
+    Task<ProposalActionResult?> RejectAsync(string userId, int id, Guid expectedToken);
 
     /// <summary>Withdraw (brand owner only). Null = not found / not a party (404).</summary>
-    Task<ProposalActionResult?> WithdrawAsync(string userId, int id);
+    Task<ProposalActionResult?> WithdrawAsync(string userId, int id, Guid expectedToken);
 
     /// <summary>Post a message. Null = not found / not a party (404).</summary>
-    Task<ProposalActionResult?> SendMessageAsync(string userId, int id, ProposalMessageViewModel model);
+    Task<ProposalActionResult?> SendMessageAsync(string userId, int id, Guid expectedToken, ProposalMessageViewModel model);
 
     /// <summary>
     /// Hook invoked once a proposal becomes Accepted. R13 only sets the status and
