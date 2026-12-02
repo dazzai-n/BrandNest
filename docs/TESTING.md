@@ -275,3 +275,24 @@ collaborations (1, 2) were left untouched.
 - Notification rows were observed but not asserted per action.
 - The failed-Approve redirect fix (hidden CollaborationId) was verified by code inspection + the d4 refusal; not re-run end-to-end after the fix.
 - No unit-test project exists in the repo (per project rules); all tests are external curl scripts kept outside the repo.
+
+## R14 Follow-up Verification (EXECUTED — real HTTP, per-user jars, tokens scraped per page; DB read back after each POST)
+
+| # | Case | Real result | Status |
+|---|------|-------------|--------|
+| 1a | Owner approves D1 (Submitted) | 302 -> /Collaboration/Details/{id}; ALERT(success) "Deliverable approved."; D1 Status 2 | Passed (HTTP-level) |
+| 1b | Owner requests revision on D2 (Submitted) | 302 -> /Collaboration/Details/{id}; ALERT(success) "Revision requested."; D2 Status 3, Stage 0 | Passed (HTTP-level) |
+| 1c | Failed approve of a Pending deliverable | 302 -> /Collaboration/Details/{id} (NOT /0); ALERT(danger) "The collaboration is not under review."; Status stays 0 | Passed (HTTP-level) |
+| 2 | Notification text per action (incl. double-period fix) | single period now, e.g. "R14 Item3: the other party submitted a deliverable." / "...added a deliverable." / "...started the review." / "...approved a deliverable." / "...completed the collaboration." | Passed (DB) |
+| 3a | AddDeliverable at ContentSubmitted | 302; count 2->3; NOTIF "...added a deliverable."; influencer then submits it (Status 1); owner StartReview (Stage 2) | Passed (HTTP-level) |
+| 3b | AddDeliverable at UnderReview | 302; count 3->4; influencer submits it (Status 1); owner approves it (Status 2); all approved then Complete -> Stage 3 | Passed (HTTP-level) |
+| 3c | Deadlock check | none: every added deliverable could be submitted by the influencer, approved by the owner, and the collaboration reached Completed | Passed (HTTP-level) |
+| 4 | 25 comma items + one 300-char item accepted | deliverable count = 20 (cap); first title length = 200 (truncated from 300) | Passed (HTTP-level + DB) |
+
+Note: test rows (proposals 17 & 18, collaborations 11 & 12, their deliverables/activities/notifications)
+were SELECTed first, then deleted; seeded proposals (1, 2, 5) and collaborations (1, 2) were untouched.
+
+### Caveats updated
+- The failed-Approve redirect fix is now verified end-to-end (case 1c redirects to the tracker page, not /0).
+- AddDeliverable success at ContentSubmitted and UnderReview is now exercised (cases 3a/3b); no deadlock.
+- Notification text per action is now asserted from the Notifications table (case 2).
