@@ -30,11 +30,13 @@ public class ProposalService : IProposalService
 {
     private readonly AppDbContext _context;
     private readonly INotificationService _notifications;
+    private readonly ICollaborationService _collaborationService;
 
-    public ProposalService(AppDbContext context, INotificationService notifications)
+    public ProposalService(AppDbContext context, INotificationService notifications, ICollaborationService collaborationService)
     {
         _context = context;
         _notifications = notifications;
+        _collaborationService = collaborationService;
     }
 
     private static bool IsOpen(ProposalStatus s) => s is ProposalStatus.Pending or ProposalStatus.Negotiating;
@@ -197,6 +199,7 @@ public class ProposalService : IProposalService
             CreatedAt = proposal.CreatedAt,
             UpdatedAt = proposal.UpdatedAt,
             ConcurrencyToken = proposal.ConcurrencyToken,
+            CollaborationId = await _collaborationService.GetCollaborationIdForProposalAsync(proposal.Id),
             IsBrandOwner = isBrandOwner,
             IsInfluencer = isInfluencer,
             // Accept only by the party who did NOT make the latest offer.
@@ -302,12 +305,21 @@ public class ProposalService : IProposalService
             CreatedAt = DateTime.UtcNow
         });
 
+        // R14: build the Collaboration (+ deliverables + activity) and add it to the SAME
+        // DbContext so it is persisted atomically with the proposal's Accept below.
+        await OnProposalAcceptedAsync(proposal);
+
         var saved = await SaveWithConcurrencyAsync();
         if (!saved) return ProposalActionResult.Fail("This proposal was just updated by the other party. Please refresh and try again.");
 
         await NotifyOtherAsync(proposal, userId, "accepted the proposal.");
-        // R14 hook: only sets status + notifies in R13.
-        await OnProposalAcceptedAsync(proposal);
+        // Collaboration started: notify both parties (separate saves, after the atomic part).
+        var brandOwnerId = proposal.Brand?.OwnerId;
+        var influencerId = proposal.InfluencerProfile?.UserId;
+        if (!string.IsNullOrEmpty(brandOwnerId))
+            await _notifications.CreateAsync(brandOwnerId, $"Collaboration started: {proposal.Title}.");
+        if (!string.IsNullOrEmpty(influencerId))
+            await _notifications.CreateAsync(influencerId, $"Collaboration started: {proposal.Title}.");
         return ProposalActionResult.Ok(proposal.Id);
     }
 
@@ -418,11 +430,12 @@ public class ProposalService : IProposalService
 
     // ---- R14 hook ---------------------------------------------------------
 
-    public Task OnProposalAcceptedAsync(CollaborationProposal proposal)
+    public async Task OnProposalAcceptedAsync(CollaborationProposal proposal)
     {
-        // R13 intentionally does nothing beyond the status change + notification.
-        // R14 will extend this to create the Collaboration and its Deliverables.
-        return Task.CompletedTask;
+        // R14: create the Collaboration (+ deliverables + "Collaboration started" activity).
+        // Adds to the current DbContext without saving, so it is committed atomically with
+        // the proposal's Accept. Idempotent (never creates a second collaboration).
+        await _collaborationService.AddForAcceptanceAsync(proposal);
     }
 
     // ---- Helpers ----------------------------------------------------------

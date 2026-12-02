@@ -32,6 +32,9 @@ public class ProposalDetailsViewModel
     /// <summary>Token as rendered; forms submit it back for stale-offer protection.</summary>
     public Guid ConcurrencyToken { get; set; }
 
+    /// <summary>R14: the collaboration created when this proposal was accepted, if any.</summary>
+    public int? CollaborationId { get; set; }
+
     public bool IsBrandOwner { get; set; }
     public bool IsInfluencer { get; set; }
 
