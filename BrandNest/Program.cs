@@ -41,6 +41,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 // Application services.
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IInfluencerMatchService, InfluencerMatchService>();
+builder.Services.AddScoped<IProposalService, ProposalService>();
 
 var app = builder.Build();
 
