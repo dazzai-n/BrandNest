@@ -16,7 +16,7 @@ namespace BrandNest.Controllers;
 /// R13 collaboration proposal &amp; negotiation workflow.
 /// Thin controller: validates input and delegates all rules to IProposalService.
 /// </summary>
-[Authorize]
+[Authorize(Roles = "BrandOwner,Influencer")]
 public class ProposalController : Controller
 {
     private readonly IProposalService _proposalService;

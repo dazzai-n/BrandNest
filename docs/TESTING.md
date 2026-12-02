@@ -185,3 +185,26 @@ Note: the literal "owner1 loads, then inf1 counters, then owner1 stale-Accepts" 
 impossible under turn-based (inf1 cannot counter while LastOfferBy=inf1, which is
 exactly when owner1 has the Accept button), so T5 uses an inf1 **message** (allowed
 for both parties at any time) to rotate the token and make owner1's Accept stale.
+
+## R13 Role Restriction Tests (EXECUTED — curl.exe -k, per-user cookie jars, valid anti-forgery token scraped from the member's Home page)
+
+Controller is now `[Authorize(Roles = "BrandOwner,Influencer")]`; Create GET/POST stays
+`[Authorize(Roles = "BrandOwner")]`. Member and Admin are refused at the controller level.
+
+| # | Request | Real Status | Real Location | Status |
+|---|---------|-------------|---------------|--------|
+| R1 | member GET /Proposal/Mine | 302 | /Account/AccessDenied | Passed (HTTP-level) |
+| R2 | member GET /Proposal/Details/1 | 302 | /Account/AccessDenied | Passed (HTTP-level) |
+| R3 | member GET /Proposal/Create?influencerProfileId=1 | 302 | /Account/AccessDenied | Passed (HTTP-level) |
+| R4 | member POST /Proposal/Accept (valid token) | 302 | /Account/AccessDenied | Passed (HTTP-level) |
+| R5 | member POST /Proposal/Counter (valid token) | 302 | /Account/AccessDenied | Passed (HTTP-level) |
+| R6 | member POST /Proposal/Message (valid token) | 302 | /Account/AccessDenied | Passed (HTTP-level) |
+| R7 | admin GET /Proposal/Mine | 302 | /Account/AccessDenied | Passed (HTTP-level) |
+| R8 | anonymous GET /Proposal/Mine | 302 | /Account/Login?ReturnUrl=... | Passed (HTTP-level) |
+| R9 | inf1 GET /Proposal/Create?influencerProfileId=1 | 302 | /Account/AccessDenied (BrandOwner only) | Passed (HTTP-level) |
+| R10 | owner1 GET /Proposal/Mine | 200 | (list renders) | Passed (HTTP-level) |
+| R11 | owner1 GET /Proposal/Details/2 (his Urban Threads proposal) | 200 | "Holiday Beauty Collab" shown | Passed (HTTP-level) |
+| R12 | inf1 GET /Proposal/Mine | 200 | (list renders) | Passed (HTTP-level) |
+| R13 | inf1 GET /Proposal/Details/6 (temp proposal, deleted after) | 200 | "Temp Role Test" shown (party) | Passed (HTTP-level) |
+| R14 | owner1 GET /Proposal/Details/6 (temp, deleted after) | 200 | party | Passed (HTTP-level) |
+| R15 | owner2 GET /Proposal/Details/2 (not his) | 404 | Not Found | Passed (HTTP-level) |
