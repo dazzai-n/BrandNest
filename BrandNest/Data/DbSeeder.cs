@@ -70,7 +70,8 @@ public static class DbSeeder
             var fashionCat = categoryByName["Fashion"];
             var techCat = categoryByName["Tech"];
 
-            // Urban Threads
+            // Create only if missing. For existing rows, only fill CollaborationBudget
+            // when it is null so user/team edits are never overwritten.
             var urbanThreads = await context.Brands.FirstOrDefaultAsync(b => b.Name == "Urban Threads");
             if (urbanThreads == null)
             {
@@ -84,14 +85,12 @@ public static class DbSeeder
                     CollaborationBudget = 1500m
                 });
             }
-            else
+            else if (urbanThreads.CollaborationBudget == null)
             {
                 urbanThreads.CollaborationBudget = 1500m;
-                urbanThreads.IsVerified = true;
                 context.Brands.Update(urbanThreads);
             }
 
-            // GadgetHub
             var gadgetHub = await context.Brands.FirstOrDefaultAsync(b => b.Name == "GadgetHub");
             if (gadgetHub == null)
             {
@@ -105,7 +104,7 @@ public static class DbSeeder
                     CollaborationBudget = 3000m
                 });
             }
-            else
+            else if (gadgetHub.CollaborationBudget == null)
             {
                 gadgetHub.CollaborationBudget = 3000m;
                 context.Brands.Update(gadgetHub);
@@ -113,9 +112,10 @@ public static class DbSeeder
             await context.SaveChangesAsync();
 
             // --- Influencer profiles ---
-            await UpdateInfluencerProfileAsync(context, influencer1.Id, "Fashion", "50k-100k", "New York, USA", "$500-$2000", 500m, 2000m, "Mostly Gen Z, fashion-focused.", "Fashion influencer passionate about streetwear and sustainable fashion. 5+ years creating content for major brands.", true);
-            await UpdateInfluencerProfileAsync(context, influencer2.Id, "Tech", "100k-500k", "London, UK", "$1000-$5000", 1000m, 5000m, "Tech enthusiasts, gadget reviewers.", "Tech reviewer and YouTuber specializing in smartphones, laptops, and smart home devices. Honest reviews for tech-savvy audience.", true);
-            await UpdateInfluencerProfileAsync(context, influencer3.Id, "Beauty", "10k-50k", "Toronto, Canada", "$200-$1000", 200m, 1000m, "Skincare and makeup community.", "Beauty content creator focusing on skincare routines, makeup tutorials, and product reviews for sensitive skin.", true);
+            // Create missing demo rows; for existing rows only fill null/empty fields.
+            await FillInfluencerProfileAsync(context, influencer1.Id, "Fashion", "50k-100k", "New York, USA", "$500-$2000", 500m, 2000m, "Mostly Gen Z, fashion-focused.", "Fashion influencer passionate about streetwear and sustainable fashion. 5+ years creating content for major brands.", true);
+            await FillInfluencerProfileAsync(context, influencer2.Id, "Tech", "100k-500k", "London, UK", "$1000-$5000", 1000m, 5000m, "Tech enthusiasts, gadget reviewers.", "Tech reviewer and YouTuber specializing in smartphones, laptops, and smart home devices. Honest reviews for tech-savvy audience.", true);
+            await FillInfluencerProfileAsync(context, influencer3.Id, "Beauty", "10k-50k", "Toronto, Canada", "$200-$1000", 200m, 1000m, "Skincare and makeup community.", "Beauty content creator focusing on skincare routines, makeup tutorials, and product reviews for sensitive skin.", true);
 
             await context.SaveChangesAsync();
             logger.LogInformation("Database seeding completed.");
@@ -127,7 +127,7 @@ public static class DbSeeder
         }
     }
 
-    private static async Task UpdateInfluencerProfileAsync(
+    private static async Task FillInfluencerProfileAsync(
         AppDbContext context,
         string userId,
         string contentCategory,
@@ -143,6 +143,7 @@ public static class DbSeeder
         var profile = await context.InfluencerProfiles.FirstOrDefaultAsync(p => p.UserId == userId);
         if (profile == null)
         {
+            // Create the missing demo row with full seed values.
             context.InfluencerProfiles.Add(new InfluencerProfile
             {
                 UserId = userId,
@@ -159,15 +160,19 @@ public static class DbSeeder
         }
         else
         {
-            profile.ContentCategory = contentCategory;
-            profile.AudienceSize = audienceSize;
-            profile.Location = location;
-            profile.BudgetRange = budgetRange;
-            profile.BudgetMin = budgetMin;
-            profile.BudgetMax = budgetMax;
-            profile.AudienceInfo = audienceInfo;
-            profile.Bio = bio;
-            profile.IsAvailable = isAvailable;
+            // Existing row: only fill fields that are currently null or empty.
+            // Never overwrite values the user (or a teammate) already set.
+            if (string.IsNullOrWhiteSpace(profile.ContentCategory)) profile.ContentCategory = contentCategory;
+            if (string.IsNullOrWhiteSpace(profile.AudienceSize)) profile.AudienceSize = audienceSize;
+            if (string.IsNullOrWhiteSpace(profile.Location)) profile.Location = location;
+            if (string.IsNullOrWhiteSpace(profile.BudgetRange)) profile.BudgetRange = budgetRange;
+            if (profile.BudgetMin == null) profile.BudgetMin = budgetMin;
+            if (profile.BudgetMax == null) profile.BudgetMax = budgetMax;
+            if (string.IsNullOrWhiteSpace(profile.AudienceInfo)) profile.AudienceInfo = audienceInfo;
+            if (string.IsNullOrWhiteSpace(profile.Bio)) profile.Bio = bio;
+            // IsAvailable is a non-nullable bool; for existing rows we leave the
+            // stored value untouched so a user's availability choice is preserved.
+
             context.InfluencerProfiles.Update(profile);
         }
     }
