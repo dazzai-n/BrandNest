@@ -47,6 +47,9 @@ The app targets .NET 10. Use `global.json` to pin the SDK:
 
 ## Migrations
 
+The EF Core tools are pinned as a local tool in `dotnet-tools.json` (committed). Restore them once with `dotnet tool restore`, then use `dotnet ef ...`:
+
+- Restore local tools: `dotnet tool restore`
 - Create a migration: `dotnet ef migrations add <Name> --context BrandNest.Data.AppDbContext`
 - Apply migrations: `dotnet ef database update --context BrandNest.Data.AppDbContext`
 - The initial migration is `InitialCreate` and is already applied to the development database.
