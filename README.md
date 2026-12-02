@@ -67,6 +67,16 @@ The `DbSeeder` runs automatically in Development and creates roles, categories, 
 - **Role-based access**: Directory/Details for all logged-in users; Match for BrandOwners only; MyProfile/FindBrands for Influencers only.
 - **Migration**: `AddInfluencerMatching` adds `BudgetMin`, `BudgetMax`, `Bio`, `IsAvailable` to `InfluencerProfile` and `CollaborationBudget` to `Brand`.
 
+### R13: Collaboration Proposal & Negotiation Workflow
+- **Create Proposal** (`/Proposal/Create`): BrandOwners send a proposal to an influencer (brand dropdown limited to their own brands, title, requirements, deliverables, budget, deadline). Server validates ownership, influencer availability, budget > 0, future deadline, and only one open proposal per brand+influencer pair.
+- **My Proposals** (`/Proposal/Mine`): Both BrandOwners and Influencers see proposals they are part of, filterable by status (Pending, Negotiating, Accepted, Rejected, Withdrawn) with status badges and an empty state.
+- **Negotiation** (`/Proposal/Details/{id}`): Full timeline (Created, Message, CounterOffer, Accept, Reject, Withdraw) plus current terms. Only the actions available to the current user are shown, each as a POST form with anti-forgery.
+- **Status rules**: Pending → Negotiating on a counter-offer; Pending/Negotiating → Accepted only by the party who did NOT make the latest offer; Rejected by the influencer only; Withdrawn by the brand owner only; Accepted/Rejected/Withdrawn are final.
+- **Concurrency**: a `ConcurrencyToken` is rotated on every transition so two users cannot transition the same proposal at once.
+- **Notifications**: every transition notifies the other party via `INotificationService`.
+- **R14 hook**: `OnProposalAcceptedAsync` only sets the status and notifies in R13; R14 will extend it to create the Collaboration and Deliverables.
+- **Migration**: `AddCollaborationProposal` creates `CollaborationProposals` and `ProposalNegotiationEntries`.
+
 ## Demo Accounts
 
 | Email | Role | Password |
@@ -85,12 +95,12 @@ All passwords are development-only (`Demo@12345`).
 
 ```
 BrandNest/                          # ASP.NET Core MVC project
-  Controllers/                      # Thin controllers (Account, Home, InfluencerMatch)
+  Controllers/                      # Thin controllers (Account, Home, InfluencerMatch, Proposal)
   Data/                             # AppDbContext, DbSeeder, Migrations
-  Models/                           # ApplicationUser, Category, Brand, InfluencerProfile, Notification, UserRole
-  Services/                         # INotificationService, NotificationService, IInfluencerMatchService, InfluencerMatchService
-  ViewModels/                       # RegisterViewModel, LoginViewModel, InfluencerFilterViewModel, InfluencerCardViewModel, InfluencerDetailsViewModel, MatchResultViewModel, InfluencerProfileEditViewModel, BrandMatchViewModel, PagedResult, MatchScoreBreakdown
-  Views/                            # Razor views (Account, Home, Shared, InfluencerMatch)
+  Models/                           # ApplicationUser, Category, Brand, InfluencerProfile, Notification, UserRole, CollaborationProposal, ProposalNegotiationEntry, ProposalStatus, ProposalEntryType
+  Services/                         # INotificationService, NotificationService, IInfluencerMatchService, InfluencerMatchService, IProposalService, ProposalService
+  ViewModels/                       # RegisterViewModel, LoginViewModel, InfluencerFilterViewModel, InfluencerCardViewModel, InfluencerDetailsViewModel, MatchResultViewModel, InfluencerProfileEditViewModel, BrandMatchViewModel, PagedResult, MatchScoreBreakdown, ProposalCreateViewModel, ProposalCounterViewModel, ProposalMessageViewModel, ProposalListItemViewModel, ProposalDetailsViewModel, ProposalEntryViewModel
+  Views/                            # Razor views (Account, Home, Shared, InfluencerMatch, Proposal)
   wwwroot/                          # Static assets (uploads/)
   appsettings.json                  # Committed config (placeholder connection string)
   appsettings.Development.json      # Local config (real password, git-ignored)
