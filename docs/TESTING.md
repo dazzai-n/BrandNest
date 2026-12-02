@@ -18,13 +18,13 @@
 | 14 | **Directory - Pagination** | 1. Set page size to 12 (default), verify all 3 shown<br>2. Manually test page=2 with more data | Pagination controls work correctly | Pass (code review) |
 | 15 | **Directory - Clear filters** | 1. Apply some filters<br>2. Click "Clear" button | All filters reset, all influencers shown | Not run (requires browser) |
 | 16 | **Details view** | 1. Click "View Profile" on any influencer card<br>2. Verify `/InfluencerMatch/Details/{id}` | Shows full profile with bio, budget, audience info, badges | Pass (code review) |
-| 17 | **Details - Invalid ID** | 1. Navigate to `/InfluencerMatch/Details/99999` | Returns 404 Not Found | Pass (code review) |
-| 18 | **Match - BrandOwner selects own brand** | 1. Log in as owner1@brandnest.test<br>2. Go to `/InfluencerMatch/Match`<br>3. Select "Urban Threads" brand<br>4. Click Find Matches | Shows ranked matches with scores; inf1 (Fashion) scores highest (category match + budget fit) | Not run (requires browser) |
+| 17 | **Details - Invalid ID** | 1. Navigate to `/InfluencerMatch/Details/99999` | Returns 404 Not Found | Passed (HTTP-level) |
+| 18 | **Match - BrandOwner selects own brand** | 1. Log in as owner1@brandnest.test<br>2. Go to `/InfluencerMatch/Match`<br>3. Select "Urban Threads" brand<br>4. Click Find Matches | Shows ranked matches with scores; inf1 (Fashion) scores highest (category match + budget fit) | Passed (HTTP-level) |
 | 19 | **Match - Budget override** | 1. In Match form, set Budget Override = 3000<br>2. Click Find Matches | Budget fit recalculated; inf2 may score higher now | Not run (requires browser) |
-| 20 | **Match - Location filter** | 1. Set Location = "New York, USA"<br>2. Click Find Matches | Only influencers in NY get location match points (10) | Not run (requires browser) |
+| 20 | **Match - Location filter** | 1. Set Location = "New York, USA"<br>2. Click Find Matches | Only influencers in NY get location match points (10) | Passed (HTTP-level) |
 | 21 | **Match - Min audience filter** | 1. Set Minimum Audience = 100000<br>2. Click Find Matches | Audience score scaled; inf2 gets full 20, inf1 gets partial | Not run (requires browser) |
 | 22 | **Match - Score breakdown visible** | 1. Check match results cards | Each card shows progress bars for Category (40), Budget (30), Audience (20), Location (10) | Pass (code review) |
-| 23 | **Match - BrandOwner tries another's brand** | 1. Log in as owner1<br>2. Manually POST to Match with BrandId of GadgetHub (owner2's brand) | Returns validation error "You can only match using your own brands." | Pass (code review) |
+| 23 | **Match - BrandOwner tries another's brand** | 1. Log in as owner1<br>2. Manually POST to Match with BrandId of GadgetHub (owner2's brand) | Returns validation error "You can only match using your own brands." | Passed (HTTP-level) |
 | 24 | **MyProfile - Influencer edits profile** | 1. Log in as inf1@brandnest.test<br>2. Go to `/InfluencerMatch/MyProfile`<br>3. Update Bio, Budget, Availability<br>4. Click Save | Success message shown, changes persisted, reflected in directory | Not run (requires browser) |
 | 25 | **MyProfile - Validation** | 1. Leave Content Category empty<br>2. Click Save | Server-side validation error shown | Pass (code review) |
 | 26 | **MyProfile - Non-influencer access denied** | 1. Log in as owner1 (BrandOwner)<br>2. Navigate to `/InfluencerMatch/MyProfile` | Access denied / redirected (role check) | Pass (code review) |
@@ -32,7 +32,7 @@
 | 28 | **FindBrands - Budget overlap indicator** | 1. Check inf1's FindBrands results | Urban Threads shows "✓ Overlaps your range" badge | Not run (requires browser) |
 | 29 | **FindBrands - Non-matching category hidden** | 1. Log in as inf2 (Tech)<br>2. Go to FindBrands | Urban Threads (Fashion) not shown; GadgetHub (Tech) shown | Not run (requires browser) |
 | 30 | **FindBrands - Empty state** | 1. Log in as inf3 (Beauty)<br>2. Go to FindBrands | Shows "No matching brands found" with link to update profile | Not run (requires browser) |
-| 31 | **Role restrictions - Member cannot access Match** | 1. Log in as member@brandnest.test<br>2. Navigate to `/InfluencerMatch/Match` | Access denied (403) | Pass (code review) |
+| 31 | **Role restrictions - Member cannot access Match** | 1. Log in as member@brandnest.test<br>2. Navigate to `/InfluencerMatch/Match` | Access denied (403) | Passed (HTTP-level) |
 | 32 | **Role restrictions - Member cannot access MyProfile** | 1. Log in as member<br>2. Navigate to `/InfluencerMatch/MyProfile` | Access denied (403) | Pass (code review) |
 | 33 | **Role restrictions - Member cannot access FindBrands** | 1. Log in as member<br>2. Navigate to `/InfluencerMatch/FindBrands` | Access denied (403) | Pass (code review) |
 | 34 | **Navbar links by role** | 1. Log in as BrandOwner → see "Influencer Discovery", "Find Influencer Matches" in dropdown<br>2. Log in as Influencer → see "Influencer Discovery", "My Influencer Profile", "Find Matching Brands" in dropdown<br>3. Log in as Member → see "Influencer Discovery" only | Correct links shown per role | Pass (code review) |
@@ -98,3 +98,21 @@ Real output:
 | **Audience** | Influencer has no/empty AudienceSize | 0 pts |
 | **Location** | No location filter provided | 0 pts |
 | **Location** | Influencer has no Location | 0 pts |
+
+## HTTP-Level Integration Tests (EXECUTED — curl.exe with cookie jar, real running app)
+
+All tests run against the live app at `https://localhost:7023` using `curl.exe -k` with
+cookie jars. Anti-forgery tokens extracted from the actual login/Match forms.
+
+| # | Test | Method | Real Status | Real Outcome | Status |
+|---|------|--------|-------------|--------------|--------|
+| H1 | owner1 POST Match, Urban Threads (BrandId=1), no filters | POST | 200 | Scores in HTML: inf1=90, inf2=50, inf3=20 | Passed (HTTP-level) |
+| H2 | owner1 POST Match, BrandId=1, Location="New York, USA" | POST | 200 | Scores: inf1=100 (90+10 location), inf2=50, inf3=20 | Passed (HTTP-level) |
+| H3a | member GET /InfluencerMatch/Match | GET | 302 | Location: /Account/AccessDenied?ReturnUrl=... | Passed (HTTP-level) |
+| H3b | owner1 GET /InfluencerMatch/FindBrands | GET | 302 | Location: /Account/AccessDenied?ReturnUrl=... | Passed (HTTP-level) |
+| H4 | Anonymous GET /InfluencerMatch/Match | GET | 302 | Location: /Account/Login?ReturnUrl=... | Passed (HTTP-level) |
+| H5 | owner1 GET /InfluencerMatch/Details/9999 | GET | 404 | Not Found | Passed (HTTP-level) |
+| H6 | owner1 POST Match, BrandId=2 (GadgetHub, owner2's) | POST | 200 | Error "You can only match using your own brands." shown; no match results | Passed (HTTP-level) |
+| H7 | owner1 GET /Account/Logout (POST-only action) | GET | 405 | Method Not Allowed (action is POST-only) | Passed (HTTP-level) |
+| H8 | owner1 POST /Account/Logout with anti-forgery token (from rendered logout form) | POST | 302 | Location: / (Home); auth cookie cleared (Set-Cookie expires 1970) | Passed (HTTP-level) |
+| H9 | owner1 GET /InfluencerMatch/Match after logout (same cookie jar) | GET | 302 | Location: /Account/Login?ReturnUrl=... (protected page no longer accessible) | Passed (HTTP-level) |

@@ -49,7 +49,11 @@
                 <li><a class="dropdown-item" asp-area="" asp-controller="InfluencerMatch" asp-action="Match">Find Influencer Matches</a></li>
                 <li><hr class="dropdown-divider" /></li>
             }
-            <li><a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="Logout">Logout</a></li>
+            <li>
+                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                    <button type="submit" class="dropdown-item">Logout</button>
+                </form>
+            </li>
         </ul>
     </li>
 }
