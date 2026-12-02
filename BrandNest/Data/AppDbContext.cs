@@ -20,6 +20,9 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Notification> Notifications { get; set; }
     public DbSet<CollaborationProposal> CollaborationProposals { get; set; }
     public DbSet<ProposalNegotiationEntry> ProposalNegotiationEntries { get; set; }
+    public DbSet<Collaboration> Collaborations { get; set; }
+    public DbSet<Deliverable> Deliverables { get; set; }
+    public DbSet<CollaborationActivity> CollaborationActivities { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -99,6 +102,38 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
             b.HasOne(x => x.Sender)
              .WithMany()
              .HasForeignKey(x => x.SenderUserId)
+             .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // R14: Collaboration tracking. Restrict deletes everywhere; history is append-only.
+        modelBuilder.Entity<Collaboration>(b =>
+        {
+            b.HasOne(x => x.Proposal)
+             .WithMany()
+             .HasForeignKey(x => x.ProposalId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            // One collaboration per proposal.
+            b.HasIndex(x => x.ProposalId).IsUnique();
+
+            b.HasMany(x => x.Deliverables)
+             .WithOne(x => x.Collaboration)
+             .HasForeignKey(x => x.CollaborationId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            b.HasMany(x => x.Activities)
+             .WithOne(x => x.Collaboration)
+             .HasForeignKey(x => x.CollaborationId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            b.Property(x => x.ConcurrencyToken).IsConcurrencyToken();
+        });
+
+        modelBuilder.Entity<CollaborationActivity>(b =>
+        {
+            b.HasOne(x => x.User)
+             .WithMany()
+             .HasForeignKey(x => x.UserId)
              .OnDelete(DeleteBehavior.Restrict);
         });
     }
