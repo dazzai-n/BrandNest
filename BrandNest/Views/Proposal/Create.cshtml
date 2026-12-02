@@ -1,0 +1,83 @@
+@model BrandNest.ViewModels.ProposalCreateViewModel
+@{
+    ViewData["Title"] = "Send Proposal";
+    ViewData["ActivePage"] = "Proposal";
+}
+
+<div class="row">
+    <div class="col-md-8">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Mine">Proposals</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Send Proposal</li>
+            </ol>
+        </nav>
+
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Send a proposal to @ViewData["InfluencerName"]</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" asp-action="Create">
+                    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+                    <input type="hidden" asp-for="InfluencerProfileId" />
+
+                    <div class="mb-3">
+                        <label asp-for="BrandId" class="form-label"></label>
+                        <select asp-for="BrandId" asp-items="Model.AvailableBrands" class="form-select"></select>
+                        <span asp-validation-for="BrandId" class="text-danger"></span>
+                        <div class="form-text">Only your own brands are listed.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label"></label>
+                        <input asp-for="Title" class="form-control" placeholder="e.g., Summer fashion campaign" />
+                        <span asp-validation-for="Title" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Requirements" class="form-label"></label>
+                        <textarea asp-for="Requirements" class="form-control" rows="3" placeholder="What do you expect from the influencer?"></textarea>
+                        <span asp-validation-for="Requirements" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ContentDeliverables" class="form-label"></label>
+                        <textarea asp-for="ContentDeliverables" class="form-control" rows="3" placeholder="e.g., 2 Instagram posts, 1 story"></textarea>
+                        <span asp-validation-for="ContentDeliverables" class="text-danger"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Budget" class="form-label"></label>
+                            <input asp-for="Budget" class="form-control" step="0.01" min="0.01" />
+                            <span asp-validation-for="Budget" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Deadline" class="form-label"></label>
+                            <input asp-for="Deadline" type="datetime-local" class="form-control" />
+                            <span asp-validation-for="Deadline" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Send Proposal</button>
+                    <a asp-action="Mine" class="btn btn-outline-secondary ms-2">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header"><h5 class="mb-0">How it works</h5></div>
+            <div class="card-body small">
+                <p class="mb-2">The influencer can counter-offer, message, accept or reject. You can withdraw while it is open.</p>
+                <p class="mb-0 text-muted">Only one open proposal is allowed per brand and influencer.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

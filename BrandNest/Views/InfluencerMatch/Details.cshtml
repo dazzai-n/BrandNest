@@ -92,6 +92,7 @@ else
                 @if (User.IsInRole("BrandOwner"))
                 {
                     <a asp-action="Match" class="btn btn-primary">Find Match for My Brand</a>
+                    <a asp-controller="Proposal" asp-action="Create" asp-route-influencerProfileId="@Model.Id" class="btn btn-success ms-2">Send Proposal</a>
                 }
             </div>
         </div>

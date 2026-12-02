@@ -1,0 +1,190 @@
+@model BrandNest.ViewModels.ProposalDetailsViewModel
+@{
+    ViewData["Title"] = $"Proposal: {Model.Title}";
+    ViewData["ActivePage"] = "Proposal";
+    var badgeClass = Model.Status switch
+    {
+        BrandNest.Models.ProposalStatus.Pending => "bg-warning text-dark",
+        BrandNest.Models.ProposalStatus.Negotiating => "bg-info text-dark",
+        BrandNest.Models.ProposalStatus.Accepted => "bg-success",
+        BrandNest.Models.ProposalStatus.Rejected => "bg-danger",
+        BrandNest.Models.ProposalStatus.Withdrawn => "bg-secondary",
+        _ => "bg-light text-dark"
+    };
+}
+
+<div class="row">
+    <div class="col-md-8">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Mine">Proposals</a></li>
+                <li class="breadcrumb-item active" aria-current="page">@Model.Title</li>
+            </ol>
+        </nav>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h3 class="mb-1">@Model.Title</h3>
+                        <span class="badge @badgeClass fs-6">@Model.StatusText</span>
+                    </div>
+                    <div class="text-end small text-muted">
+                        Created @Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")<br />
+                        Updated @Model.UpdatedAt.ToString("yyyy-MM-dd HH:mm")
+                    </div>
+                </div>
+
+                <hr />
+                <dl class="row mb-0">
+                    <dt class="col-sm-3">Brand</dt>
+                    <dd class="col-sm-9">@Model.BrandName</dd>
+                    <dt class="col-sm-3">Influencer</dt>
+                    <dd class="col-sm-9">@Model.InfluencerName</dd>
+                    <dt class="col-sm-3">Budget</dt>
+                    <dd class="col-sm-9">@Model.Budget.ToString("C0")</dd>
+                    <dt class="col-sm-3">Deadline</dt>
+                    <dd class="col-sm-9">@Model.Deadline.ToString("yyyy-MM-dd")</dd>
+                    @if (!string.IsNullOrEmpty(Model.LastOfferByName))
+                    {
+                        <dt class="col-sm-3">Last offer by</dt>
+                        <dd class="col-sm-9">@Model.LastOfferByName</dd>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.Requirements))
+                    {
+                        <dt class="col-sm-3">Requirements</dt>
+                        <dd class="col-sm-9">@Model.Requirements</dd>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.ContentDeliverables))
+                    {
+                        <dt class="col-sm-3">Deliverables</dt>
+                        <dd class="col-sm-9">@Model.ContentDeliverables</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h5 class="mb-0">Negotiation Timeline</h5></div>
+            <div class="card-body">
+                @if (Model.Entries.Count == 0)
+                {
+                    <p class="text-muted mb-0">No entries yet.</p>
+                }
+                else
+                {
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var e in Model.Entries)
+                        {
+                            <li class="mb-3 border-left ps-3">
+                                <div class="d-flex justify-content-between">
+                                    <strong>@e.EntryTypeText</strong>
+                                    <span class="small text-muted">@e.CreatedAt.ToString("yyyy-MM-dd HH:mm")</span>
+                                </div>
+                                <div class="small text-muted mb-1">
+                                    @e.SenderName@(e.IsCurrentUser ? " (you)" : "")
+                                </div>
+                                @if (!string.IsNullOrEmpty(e.Message))
+                                {
+                                    <div>@e.Message</div>
+                                }
+                                @if (e.ProposedBudget.HasValue || e.ProposedDeadline.HasValue)
+                                {
+                                    <div class="small mt-1">
+                                        @if (e.ProposedBudget.HasValue)
+                                        {
+                                            <span class="badge bg-primary">Budget: @e.ProposedBudget.Value.ToString("C0")</span>
+                                        }
+                                        @if (e.ProposedDeadline.HasValue)
+                                        {
+                                            <span class="badge bg-secondary">Deadline: @e.ProposedDeadline.Value.ToString("yyyy-MM-dd")</span>
+                                        }
+                                    </div>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        @if (Model.CanCounter || Model.CanAccept || Model.CanReject || Model.CanWithdraw || Model.CanMessage)
+        {
+            <div class="card mb-3">
+                <div class="card-header"><h5 class="mb-0">Your Actions</h5></div>
+                <div class="card-body">
+                    @if (Model.CanAccept)
+                    {
+                        <form method="post" asp-action="Accept" asp-route-id="@Model.Id" class="mb-2">
+                            <button type="submit" class="btn btn-success w-100">Accept Proposal</button>
+                        </form>
+                    }
+                    @if (Model.CanReject)
+                    {
+                        <form method="post" asp-action="Reject" asp-route-id="@Model.Id" class="mb-2">
+                            <button type="submit" class="btn btn-danger w-100">Reject Proposal</button>
+                        </form>
+                    }
+                    @if (Model.CanWithdraw)
+                    {
+                        <form method="post" asp-action="Withdraw" asp-route-id="@Model.Id" class="mb-2">
+                            <button type="submit" class="btn btn-outline-secondary w-100">Withdraw Proposal</button>
+                        </form>
+                    }
+                    @if (Model.CanCounter)
+                    {
+                        <hr />
+                        <h6>Send a counter-offer</h6>
+                        <form method="post" asp-action="Counter">
+                            <input type="hidden" asp-for="Id" name="ProposalId" />
+                            <div class="mb-2">
+                                <textarea name="Message" class="form-control" rows="2" placeholder="Your message" required></textarea>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small" for="ProposedBudget">Proposed budget ($)</label>
+                                <input id="ProposedBudget" name="ProposedBudget" type="number" step="0.01" min="0.01" class="form-control" />
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small" for="ProposedDeadline">Proposed deadline</label>
+                                <input id="ProposedDeadline" name="ProposedDeadline" type="datetime-local" class="form-control" />
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Send Counter-Offer</button>
+                        </form>
+                    }
+                    @if (Model.CanMessage)
+                    {
+                        <hr />
+                        <h6>Send a message</h6>
+                        <form method="post" asp-action="Message">
+                            <input type="hidden" asp-for="Id" name="ProposalId" />
+                            <div class="mb-2">
+                                <textarea name="Message" class="form-control" rows="2" placeholder="Your message" required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-outline-primary w-100">Send Message</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="card mb-3">
+                <div class="card-body text-center text-muted">
+                    This proposal is @Model.StatusText.ToLower(). No further actions are available.
+                </div>
+            </div>
+        }
+
+        <div class="card">
+            <div class="card-header"><h5 class="mb-0">Status Rules</h5></div>
+            <div class="card-body small">
+                <p class="mb-1"><strong>Accept</strong> &mdash; only by the party who did not make the latest offer.</p>
+                <p class="mb-1"><strong>Reject</strong> &mdash; influencer only.</p>
+                <p class="mb-1"><strong>Withdraw</strong> &mdash; brand owner only.</p>
+                <p class="mb-0 text-muted">Accepted, Rejected and Withdrawn are final.</p>
+            </div>
+        </div>
+    </div>
+</div>
