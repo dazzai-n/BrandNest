@@ -135,3 +135,76 @@ inf2=100k-500k/$1000, inf3=10k-50k/$200.
 | S8 | `SortBy=audience&SortDesc=true&SortDesc=false` (checked form: checkbox+hidden) | inf2, inf1, inf3 | desc (first value "true" wins) | Passed (HTTP-level) |
 | S9 | `SortBy=audience&SortDesc=false` (unchecked form: hidden only) | inf3, inf1, inf2 | asc | Passed (HTTP-level) |
 | S10 | Pagination links keep sort+Desc state (10 temp profiles added to force 2 pages, then deleted) | page-1 & page-2 hrefs all `SortBy=audience&SortDesc=True`; page 2 continued descending | state preserved | Passed (HTTP-level) |
+
+## R13 Proposal & Negotiation Tests (EXECUTED — curl.exe -k with per-user cookie jars, real running app, anti-forgery tokens scraped from live forms)
+
+Seed: proposal 1 = GadgetHub→inf2 (Pending), proposal 2 = Urban Threads→inf3 (Accepted).
+Test proposal P = id 3 (Urban Threads→inf1) created during the run. Demo password used for all logins.
+
+| # | Test | Real Status | Real Outcome | Status |
+|---|------|-------------|--------------|--------|
+| P1 | owner1 POST Create (brand 1 → inf1, valid) | 302 | Location: /Proposal/Details/3 (proposal created, Pending) | Passed (HTTP-level) |
+| P2 | owner1 POST Create duplicate (same brand+influencer) | 200 | "You already have an open proposal for this brand and influencer." | Passed (HTTP-level) |
+| P3a | inf1 POST Counter (message + budget 1500) | 302 | Status→Negotiating, Budget→1500, LastOfferBy→inf1 | Passed (HTTP-level) |
+| P3b | inf1 POST Accept (own offer) | 302 | "You cannot accept your own offer." (status unchanged) | Passed (HTTP-level) |
+| P3c | owner1 POST Accept | 302 | Status→Accepted (final) | Passed (HTTP-level) |
+| P3d | inf1 POST Counter on Accepted | 302 | "This proposal is closed and can no longer be negotiated." | Passed (HTTP-level) |
+| P3e | owner1 POST Message on Accepted | 302 | "This proposal is closed; messages are no longer accepted." | Passed (HTTP-level) |
+| P4a | owner1 POST Reject (only influencer may) | 302 | "Only the influencer can reject a proposal." (still Pending) | Passed (HTTP-level) |
+| P4b | inf1 POST Withdraw (only brand owner may) | 302 | "Only the brand owner can withdraw a proposal." | Passed (HTTP-level) |
+| P5a | owner2 (unrelated) GET Details/3 | 404 | Not Found | Passed (HTTP-level) |
+| P5b | member (unrelated) GET Details/3 | 404 | Not Found | Passed (HTTP-level) |
+| P6a | owner1 POST Create negative budget | 200 | "Budget must be greater than 0." | Passed (HTTP-level) |
+| P6b | owner1 POST Create past deadline | 200 | "The deadline must be in the future." | Passed (HTTP-level) |
+| P6c | owner1 POST Create empty title | 200 | "A title is required." | Passed (HTTP-level) |
+| P7 | owner1 POST Create with BrandId=2 (owner2's) | 200 | "You can only send proposals for your own brands." | Passed (HTTP-level) |
+| P8 | Notifications after transitions | 200 (DB) | inf1 notified on create; owner1 on counter; inf1 on accept (3 rows, correct recipients) | Passed (HTTP-level) |
+| P9 | owner1 POST Create for unavailable inf2 (temporarily IsAvailable=0, then restored) | 200 | "This influencer is not available for collaborations right now." | Passed (HTTP-level) |
+| P10 | Timeline history on proposal 3 | 200 (DB) | Entries: Created(owner1,1200) → CounterOffer(inf1,1500) → Accept(owner1) | Passed (HTTP-level) |
+| P11 | Mine list for owner1 and inf1 | 200 | Both see "Summer Streetwear Campaign" | Passed (HTTP-level) |
+| P12 | Navbar "Proposals" link | 200 | owner1 sees it; member does not | Passed (HTTP-level) |
+
+## R13 Turn-Based Counter & Stale-Offer Protection (EXECUTED — curl.exe -k, fresh per-user cookie jars, real running app, anti-forgery + ConcurrencyToken scraped from live forms)
+
+Turn-based rule: a party may counter only when they did NOT make the latest offer
+(`LastOfferBy != userId`); the creator therefore cannot counter until the influencer
+responds. Stale-offer protection: every form submits the `ConcurrencyToken` it was
+rendered with; the service refuses the action if the stored token no longer matches.
+Test proposal = new Id 4 (Urban Threads→inf1), deleted afterwards.
+
+| # | Test | Real Status | Real Outcome | Status |
+|---|------|-------------|--------------|--------|
+| T1 | owner1 POST Counter immediately after creating (creator, turn-based) | 302 | "Wait for the other party to respond before sending another offer." | Passed (HTTP-level) |
+| T2 | inf1 POST Counter (LastOfferBy=owner1) | 302 | Allowed → Negotiating, Budget 1200, LastOfferBy=inf1 | Passed (HTTP-level) |
+| T3 | owner1 POST Counter (LastOfferBy=inf1) | 302 | Allowed → Budget 1300, LastOfferBy=owner1 | Passed (HTTP-level) |
+| T4 | owner1 POST Counter again (2nd in a row) | 302 | "Wait for the other party to respond before sending another offer." (Budget unchanged 1300) | Passed (HTTP-level) |
+| T5 | Stale Accept: owner1 loads page (token T), inf1 sends message (token→T'), owner1 POSTs old Accept with T | 302 | "This proposal was just updated by the other party. Please refresh and try again." (status still Negotiating) | Passed (HTTP-level) |
+| T6 | Message allowed both sides while open | 302 | owner1 message + inf1 message both accepted and shown in timeline | Passed (HTTP-level) |
+
+Note: the literal "owner1 loads, then inf1 counters, then owner1 stale-Accepts" is
+impossible under turn-based (inf1 cannot counter while LastOfferBy=inf1, which is
+exactly when owner1 has the Accept button), so T5 uses an inf1 **message** (allowed
+for both parties at any time) to rotate the token and make owner1's Accept stale.
+
+## R13 Role Restriction Tests (EXECUTED — curl.exe -k, per-user cookie jars, valid anti-forgery token scraped from the member's Home page)
+
+Controller is now `[Authorize(Roles = "BrandOwner,Influencer")]`; Create GET/POST stays
+`[Authorize(Roles = "BrandOwner")]`. Member and Admin are refused at the controller level.
+
+| # | Request | Real Status | Real Location | Status |
+|---|---------|-------------|---------------|--------|
+| R1 | member GET /Proposal/Mine | 302 | /Account/AccessDenied | Passed (HTTP-level) |
+| R2 | member GET /Proposal/Details/1 | 302 | /Account/AccessDenied | Passed (HTTP-level) |
+| R3 | member GET /Proposal/Create?influencerProfileId=1 | 302 | /Account/AccessDenied | Passed (HTTP-level) |
+| R4 | member POST /Proposal/Accept (valid token) | 302 | /Account/AccessDenied | Passed (HTTP-level) |
+| R5 | member POST /Proposal/Counter (valid token) | 302 | /Account/AccessDenied | Passed (HTTP-level) |
+| R6 | member POST /Proposal/Message (valid token) | 302 | /Account/AccessDenied | Passed (HTTP-level) |
+| R7 | admin GET /Proposal/Mine | 302 | /Account/AccessDenied | Passed (HTTP-level) |
+| R8 | anonymous GET /Proposal/Mine | 302 | /Account/Login?ReturnUrl=... | Passed (HTTP-level) |
+| R9 | inf1 GET /Proposal/Create?influencerProfileId=1 | 302 | /Account/AccessDenied (BrandOwner only) | Passed (HTTP-level) |
+| R10 | owner1 GET /Proposal/Mine | 200 | (list renders) | Passed (HTTP-level) |
+| R11 | owner1 GET /Proposal/Details/2 (his Urban Threads proposal) | 200 | "Holiday Beauty Collab" shown | Passed (HTTP-level) |
+| R12 | inf1 GET /Proposal/Mine | 200 | (list renders) | Passed (HTTP-level) |
+| R13 | inf1 GET /Proposal/Details/6 (temp proposal, deleted after) | 200 | "Temp Role Test" shown (party) | Passed (HTTP-level) |
+| R14 | owner1 GET /Proposal/Details/6 (temp, deleted after) | 200 | party | Passed (HTTP-level) |
+| R15 | owner2 GET /Proposal/Details/2 (not his) | 404 | Not Found | Passed (HTTP-level) |

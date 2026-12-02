@@ -50,7 +50,7 @@ The app targets .NET 10. Use `global.json` to pin the SDK:
 The EF Core tools are pinned as a local tool in `dotnet-tools.json` (committed). Restore them once with `dotnet tool restore`, then use `dotnet ef ...`:
 
 - Restore local tools: `dotnet tool restore`
-- Create a migration: `dotnet ef migrations add <Name> --context BrandNest.Data.AppDbContext`
+- Create a migration: `dotnet ef migrations add <Name> --context BrandNest.Data.AppDbContext --output-dir Data/Migrations`
 - Apply migrations: `dotnet ef database update --context BrandNest.Data.AppDbContext`
 - The initial migration is `InitialCreate` and is already applied to the development database.
 
@@ -66,6 +66,22 @@ The `DbSeeder` runs automatically in Development and creates roles, categories, 
 - **Find Brands** (`/InfluencerMatch/FindBrands`): Influencers see verified brands in their content category, with budget overlap indicators.
 - **Role-based access**: Directory/Details for all logged-in users; Match for BrandOwners only; MyProfile/FindBrands for Influencers only.
 - **Migration**: `AddInfluencerMatching` adds `BudgetMin`, `BudgetMax`, `Bio`, `IsAvailable` to `InfluencerProfile` and `CollaborationBudget` to `Brand`.
+
+### R13: Collaboration Proposal & Negotiation Workflow
+- **Create Proposal** (`/Proposal/Create`): BrandOwners send a proposal to an influencer (brand dropdown limited to their own brands, title, requirements, deliverables, budget, deadline). Server validates ownership, influencer availability, budget > 0, future deadline, and only one open proposal per brand+influencer pair.
+- **My Proposals** (`/Proposal/Mine`): Both BrandOwners and Influencers see proposals they are part of, filterable by status (Pending, Negotiating, Accepted, Rejected, Withdrawn) with status badges and an empty state.
+- **Negotiation** (`/Proposal/Details/{id}`): Full timeline (Created, Message, CounterOffer, Accept, Reject, Withdraw) plus current terms. Only the actions available to the current user are shown, each as a POST form with anti-forgery.
+- **Status rules**: Pending → Negotiating on a counter-offer; counter-offers are turn-based (only the party who did NOT make the latest offer may counter); Pending/Negotiating → Accepted only by the party who did NOT make the latest offer; Rejected by the influencer only; Withdrawn by the brand owner only; Accepted/Rejected/Withdrawn are final. Messages are allowed for both parties while open.
+
+| State | Counter | Message | Accept | Reject | Withdraw |
+|---|---|---|---|---|---|
+| Pending | party who did NOT make last offer | either | party who did NOT make last offer | influencer | brand owner |
+| Negotiating | party who did NOT make last offer | either | party who did NOT make last offer | influencer | brand owner |
+| Accepted / Rejected / Withdrawn | — (final) | — | — | — | — |
+- **Concurrency**: a `ConcurrencyToken` is rotated on every transition so two users cannot transition the same proposal at once.
+- **Notifications**: every transition notifies the other party via `INotificationService`.
+- **R14 hook**: `OnProposalAcceptedAsync` only sets the status and notifies in R13; R14 will extend it to create the Collaboration and Deliverables.
+- **Migration**: `AddCollaborationProposal` creates `CollaborationProposals` and `ProposalNegotiationEntries`.
 
 ## Demo Accounts
 
@@ -85,12 +101,12 @@ All passwords are development-only (`Demo@12345`).
 
 ```
 BrandNest/                          # ASP.NET Core MVC project
-  Controllers/                      # Thin controllers (Account, Home, InfluencerMatch)
+  Controllers/                      # Thin controllers (Account, Home, InfluencerMatch, Proposal)
   Data/                             # AppDbContext, DbSeeder, Migrations
-  Models/                           # ApplicationUser, Category, Brand, InfluencerProfile, Notification, UserRole
-  Services/                         # INotificationService, NotificationService, IInfluencerMatchService, InfluencerMatchService
-  ViewModels/                       # RegisterViewModel, LoginViewModel, InfluencerFilterViewModel, InfluencerCardViewModel, InfluencerDetailsViewModel, MatchResultViewModel, InfluencerProfileEditViewModel, BrandMatchViewModel, PagedResult, MatchScoreBreakdown
-  Views/                            # Razor views (Account, Home, Shared, InfluencerMatch)
+  Models/                           # ApplicationUser, Category, Brand, InfluencerProfile, Notification, UserRole, CollaborationProposal, ProposalNegotiationEntry, ProposalStatus, ProposalEntryType
+  Services/                         # INotificationService, NotificationService, IInfluencerMatchService, InfluencerMatchService, IProposalService, ProposalService
+  ViewModels/                       # RegisterViewModel, LoginViewModel, InfluencerFilterViewModel, InfluencerCardViewModel, InfluencerDetailsViewModel, MatchResultViewModel, InfluencerProfileEditViewModel, BrandMatchViewModel, PagedResult, MatchScoreBreakdown, ProposalCreateViewModel, ProposalCounterViewModel, ProposalMessageViewModel, ProposalListItemViewModel, ProposalDetailsViewModel, ProposalEntryViewModel
+  Views/                            # Razor views (Account, Home, Shared, InfluencerMatch, Proposal)
   wwwroot/                          # Static assets (uploads/)
   appsettings.json                  # Committed config (placeholder connection string)
   appsettings.Development.json      # Local config (real password, git-ignored)

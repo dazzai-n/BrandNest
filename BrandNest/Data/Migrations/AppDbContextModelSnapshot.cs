@@ -145,6 +145,65 @@ namespace BrandNest.Data.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("BrandNest.Models.CollaborationProposal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<int>("BrandId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Budget")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("ConcurrencyToken")
+                        .IsConcurrencyToken()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("ContentDeliverables")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("Deadline")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("InfluencerProfileId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LastOfferBy")
+                        .IsRequired()
+                        .HasColumnType("varchar(191)");
+
+                    b.Property<string>("Requirements")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BrandId");
+
+                    b.HasIndex("InfluencerProfileId");
+
+                    b.HasIndex("LastOfferBy");
+
+                    b.ToTable("CollaborationProposals");
+                });
+
             modelBuilder.Entity("BrandNest.Models.InfluencerProfile", b =>
                 {
                     b.Property<int>("Id")
@@ -223,6 +282,44 @@ namespace BrandNest.Data.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Notifications");
+                });
+
+            modelBuilder.Entity("BrandNest.Models.ProposalNegotiationEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("EntryType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.Property<int>("ProposalId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("ProposedBudget")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("ProposedDeadline")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("SenderUserId")
+                        .IsRequired()
+                        .HasColumnType("varchar(191)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProposalId");
+
+                    b.HasIndex("SenderUserId");
+
+                    b.ToTable("ProposalNegotiationEntries");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -380,6 +477,33 @@ namespace BrandNest.Data.Migrations
                     b.Navigation("Owner");
                 });
 
+            modelBuilder.Entity("BrandNest.Models.CollaborationProposal", b =>
+                {
+                    b.HasOne("BrandNest.Models.Brand", "Brand")
+                        .WithMany()
+                        .HasForeignKey("BrandId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BrandNest.Models.InfluencerProfile", "InfluencerProfile")
+                        .WithMany()
+                        .HasForeignKey("InfluencerProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BrandNest.Models.ApplicationUser", "LastOfferByUser")
+                        .WithMany()
+                        .HasForeignKey("LastOfferBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Brand");
+
+                    b.Navigation("InfluencerProfile");
+
+                    b.Navigation("LastOfferByUser");
+                });
+
             modelBuilder.Entity("BrandNest.Models.InfluencerProfile", b =>
                 {
                     b.HasOne("BrandNest.Models.ApplicationUser", "User")
@@ -400,6 +524,25 @@ namespace BrandNest.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("BrandNest.Models.ProposalNegotiationEntry", b =>
+                {
+                    b.HasOne("BrandNest.Models.CollaborationProposal", "Proposal")
+                        .WithMany("Entries")
+                        .HasForeignKey("ProposalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BrandNest.Models.ApplicationUser", "Sender")
+                        .WithMany()
+                        .HasForeignKey("SenderUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Proposal");
+
+                    b.Navigation("Sender");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -451,6 +594,11 @@ namespace BrandNest.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("BrandNest.Models.CollaborationProposal", b =>
+                {
+                    b.Navigation("Entries");
                 });
 #pragma warning restore 612, 618
         }

@@ -1,3 +1,4 @@
+using System;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -118,6 +119,30 @@ public static class DbSeeder
             await FillInfluencerProfileAsync(context, influencer3.Id, "Beauty", "10k-50k", "Toronto, Canada", "$200-$1000", 200m, 1000m, "Skincare and makeup community.", "Beauty content creator focusing on skincare routines, makeup tutorials, and product reviews for sensitive skin.", true);
 
             await context.SaveChangesAsync();
+
+            // --- Demo collaboration proposals (R13) ---
+            // Idempotent: create only if missing, never overwrite existing rows.
+            var inf1Profile = await context.InfluencerProfiles.FirstAsync(p => p.UserId == influencer1.Id);
+            var inf2Profile = await context.InfluencerProfiles.FirstAsync(p => p.UserId == influencer2.Id);
+            var inf3Profile = await context.InfluencerProfiles.FirstAsync(p => p.UserId == influencer3.Id);
+
+            // Open (Pending) proposal: GadgetHub -> Influencer Two (Tech).
+            await SeedProposalAsync(context, gadgetHub!.Id, inf2Profile.Id,
+                "GadgetHub Product Launch",
+                "Review the new smartwatch line and produce a short video.",
+                "1 YouTube review + 2 Instagram stories.",
+                2500m, DateTime.UtcNow.AddDays(21),
+                ProposalStatus.Pending, brandOwner2.Id, influencer2.Id);
+
+            // Final (Accepted) proposal: Urban Threads -> Influencer Three (Beauty).
+            await SeedProposalAsync(context, urbanThreads!.Id, inf3Profile.Id,
+                "Holiday Beauty Collab",
+                "Create a holiday makeup tutorial featuring our new palette.",
+                "1 Instagram post + 1 TikTok.",
+                800m, DateTime.UtcNow.AddDays(14),
+                ProposalStatus.Accepted, brandOwner1.Id, influencer3.Id);
+
+            await context.SaveChangesAsync();
             logger.LogInformation("Database seeding completed.");
         }
         catch (Exception ex)
@@ -174,6 +199,68 @@ public static class DbSeeder
             // stored value untouched so a user's availability choice is preserved.
 
             context.InfluencerProfiles.Update(profile);
+        }
+    }
+
+    private static async Task SeedProposalAsync(
+        AppDbContext context,
+        int brandId,
+        int influencerProfileId,
+        string title,
+        string requirements,
+        string deliverables,
+        decimal budget,
+        DateTime deadline,
+        ProposalStatus status,
+        string creatorUserId,
+        string influencerUserId)
+    {
+        // Idempotent: skip if a proposal with the same brand/influencer/title exists.
+        var exists = await context.CollaborationProposals.AnyAsync(p =>
+            p.BrandId == brandId && p.InfluencerProfileId == influencerProfileId && p.Title == title);
+        if (exists) return;
+
+        var now = DateTime.UtcNow;
+        var proposal = new CollaborationProposal
+        {
+            BrandId = brandId,
+            InfluencerProfileId = influencerProfileId,
+            Title = title,
+            Requirements = requirements,
+            ContentDeliverables = deliverables,
+            Budget = budget,
+            Deadline = deadline,
+            Status = status,
+            LastOfferBy = creatorUserId,
+            CreatedAt = now,
+            UpdatedAt = now,
+            ConcurrencyToken = Guid.NewGuid()
+        };
+        context.CollaborationProposals.Add(proposal);
+
+        // Creation entry.
+        context.ProposalNegotiationEntries.Add(new ProposalNegotiationEntry
+        {
+            Proposal = proposal,
+            SenderUserId = creatorUserId,
+            EntryType = ProposalEntryType.Created,
+            Message = requirements,
+            ProposedBudget = budget,
+            ProposedDeadline = deadline,
+            CreatedAt = now
+        });
+
+        // If the demo proposal is Accepted, record the influencer's acceptance too.
+        if (status == ProposalStatus.Accepted)
+        {
+            context.ProposalNegotiationEntries.Add(new ProposalNegotiationEntry
+            {
+                Proposal = proposal,
+                SenderUserId = influencerUserId,
+                EntryType = ProposalEntryType.Accept,
+                Message = "Proposal accepted.",
+                CreatedAt = now
+            });
         }
     }
 

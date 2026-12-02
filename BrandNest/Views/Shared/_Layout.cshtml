@@ -28,7 +28,14 @@
                         </li>
                     }
                     @* Links below are hidden until their controllers/features are built:
-                       Proposal (R13), Collaboration (R14), Verification (R19), Complaint (R20). *@
+                       Collaboration (R14), Verification (R19), Complaint (R20). *@
+                    @* R13 Proposals: a small separate block so it does not conflict with teammates' navbar edits. *@
+                    @if (User.IsInRole("BrandOwner") || User.IsInRole("Influencer"))
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link @(ViewData["ActivePage"] as string == "Proposal" ? "active" : "")" asp-area="" asp-controller="Proposal" asp-action="Mine">Proposals</a>
+                        </li>
+                    }
                 </ul>
                 <ul class="navbar-nav mb-2 mb-lg-0">
 @if (User.Identity?.IsAuthenticated == true)
@@ -75,6 +82,10 @@ else
         @if (!string.IsNullOrEmpty(TempData["ErrorMessage"] as string))
         {
             <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+        }
+        @if (!string.IsNullOrEmpty(TempData["SuccessMessage"] as string))
+        {
+            <div class="alert alert-success">@TempData["SuccessMessage"]</div>
         }
         @RenderBody()
     </div>
