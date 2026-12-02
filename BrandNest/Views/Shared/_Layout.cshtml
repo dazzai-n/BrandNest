@@ -36,6 +36,13 @@
                             <a class="nav-link @(ViewData["ActivePage"] as string == "Proposal" ? "active" : "")" asp-area="" asp-controller="Proposal" asp-action="Mine">Proposals</a>
                         </li>
                     }
+                    @* R14 Collaborations: separate block so it does not conflict with teammates' navbar edits. *@
+                    @if (User.IsInRole("BrandOwner") || User.IsInRole("Influencer"))
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link @(ViewData["ActivePage"] as string == "Collaboration" ? "active" : "")" asp-area="" asp-controller="Collaboration" asp-action="Mine">Collaborations</a>
+                        </li>
+                    }
                 </ul>
                 <ul class="navbar-nav mb-2 mb-lg-0">
 @if (User.Identity?.IsAuthenticated == true)

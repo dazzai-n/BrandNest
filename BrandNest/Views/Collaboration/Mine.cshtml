@@ -1,0 +1,85 @@
+@model List<BrandNest.ViewModels.CollaborationListItemViewModel>
+@{
+    ViewData["Title"] = "My Collaborations";
+    ViewData["ActivePage"] = "Collaboration";
+    var stageFilter = ViewData["StageFilter"] as BrandNest.Models.CollaborationStage?;
+}
+
+<h1 class="mb-4">My Collaborations</h1>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" asp-action="Mine" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label" for="stage">Filter by stage</label>
+                <select name="stage" id="stage" class="form-select">
+                    <option value="">All stages</option>
+                    @foreach (var s in Enum.GetValues<BrandNest.Models.CollaborationStage>())
+                    {
+                        <option value="@s" selected="@(stageFilter == s)">@s</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary">Apply</button>
+                <a asp-action="Mine" class="btn btn-outline-secondary">Clear</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="text-center py-5">
+        <div class="text-muted mb-3">📭</div>
+        <h4>No collaborations found</h4>
+        <p class="text-muted">A collaboration is created automatically when a proposal is accepted.</p>
+    </div>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var c in Model)
+        {
+            var stageClass = c.Stage switch
+            {
+                BrandNest.Models.CollaborationStage.Accepted => "bg-warning text-dark",
+                BrandNest.Models.CollaborationStage.ContentSubmitted => "bg-info text-dark",
+                BrandNest.Models.CollaborationStage.UnderReview => "bg-primary",
+                BrandNest.Models.CollaborationStage.Completed => "bg-success",
+                _ => "bg-light text-dark"
+            };
+            <div class="list-group-item">
+                <div class="d-flex w-100 justify-content-between">
+                    <div>
+                        <h5 class="mb-1">@c.Title <span class="badge @stageClass">@c.StageText</span></h5>
+                        <p class="mb-1 small text-muted">
+                            @if (c.IsBrandOwner)
+                            {
+                                <text>Brand: <strong>@c.BrandName</strong> &rarr; Influencer: @c.InfluencerName</text>
+                            }
+                            else
+                            {
+                                <text>Influencer: <strong>@c.InfluencerName</strong> &rarr; Brand: @c.BrandName</text>
+                            }
+                        </p>
+                        <div class="progress" style="height: 8px; max-width: 320px;" role="progressbar" aria-valuenow="@c.Progress" aria-valuemin="0" aria-valuemax="100">
+                            <div class="progress-bar @(c.Stage == BrandNest.Models.CollaborationStage.Completed ? "bg-success" : "")" style="width: @c.Progress%"></div>
+                        </div>
+                        <p class="mb-0 small mt-1">
+                            Deadline: @c.Deadline.ToString("yyyy-MM-dd") &middot; Progress: @c.Progress%
+                            @if (c.Overdue)
+                            {
+                                <span class="badge bg-danger">Overdue</span>
+                            }
+                        </p>
+                    </div>
+                    <div class="text-end">
+                        <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">View</a>
+                        <div class="small text-muted mt-1">Updated @c.UpdatedAt.ToString("yyyy-MM-dd HH:mm")</div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

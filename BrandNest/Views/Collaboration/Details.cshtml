@@ -1,0 +1,267 @@
+@model BrandNest.ViewModels.CollaborationDetailsViewModel
+@{
+    ViewData["Title"] = $"Collaboration: {Model.Title}";
+    ViewData["ActivePage"] = "Collaboration";
+    var stageClass = Model.Stage switch
+    {
+        BrandNest.Models.CollaborationStage.Accepted => "bg-warning text-dark",
+        BrandNest.Models.CollaborationStage.ContentSubmitted => "bg-info text-dark",
+        BrandNest.Models.CollaborationStage.UnderReview => "bg-primary",
+        BrandNest.Models.CollaborationStage.Completed => "bg-success",
+        _ => "bg-light text-dark"
+    };
+    var completedText = Model.CompletedAt.HasValue ? Model.CompletedAt.Value.ToString("yyyy-MM-dd") : null;
+}
+
+<div class="row">
+    <div class="col-md-8">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Mine">Collaborations</a></li>
+                <li class="breadcrumb-item active" aria-current="page">@Model.Title</li>
+            </ol>
+        </nav>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h3 class="mb-1">@Model.Title</h3>
+                        <span class="badge @stageClass fs-6">@Model.StageText</span>
+                        @if (Model.Overdue)
+                        {
+                            <span class="badge bg-danger fs-6">Overdue</span>
+                        }
+                    </div>
+                    <div class="text-end small text-muted">
+                        Start @Model.StartDate.ToString("yyyy-MM-dd")<br />
+                        Deadline @Model.Deadline.ToString("yyyy-MM-dd")
+                        @if (Model.CompletedAt.HasValue)
+                        {
+                            <text><br />Completed @completedText</text>
+                        }
+                    </div>
+                </div>
+
+                <hr />
+                <dl class="row mb-2">
+                    <dt class="col-sm-3">Brand</dt>
+                    <dd class="col-sm-9">@Model.BrandName</dd>
+                    <dt class="col-sm-3">Influencer</dt>
+                    <dd class="col-sm-9">@Model.InfluencerName</dd>
+                </dl>
+                <div class="progress" style="height: 12px;" role="progressbar" aria-valuenow="@Model.Progress" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar @(Model.Stage == BrandNest.Models.CollaborationStage.Completed ? "bg-success" : "")" style="width: @Model.Progress%"></div>
+                </div>
+                <div class="small text-muted mt-1">Progress: @Model.Progress%</div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header"><h5 class="mb-0">Deliverables</h5></div>
+            <div class="card-body">
+                @if (Model.Deliverables.Count == 0)
+                {
+                    <p class="text-muted mb-0">No deliverables yet.</p>
+                }
+                else
+                {
+                    @foreach (var d in Model.Deliverables)
+                    {
+                        var statusClass = d.Status switch
+                        {
+                            BrandNest.Models.DeliverableStatus.Pending => "bg-secondary",
+                            BrandNest.Models.DeliverableStatus.Submitted => "bg-info text-dark",
+                            BrandNest.Models.DeliverableStatus.Approved => "bg-success",
+                            BrandNest.Models.DeliverableStatus.RevisionRequested => "bg-warning text-dark",
+                            _ => "bg-light text-dark"
+                        };
+                        <div class="border rounded p-3 mb-3">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <strong>@d.Title</strong>
+                                    <span class="badge @statusClass">@d.StatusText</span>
+                                    @if (d.Overdue)
+                                    {
+                                        <span class="badge bg-danger">Overdue</span>
+                                    }
+                                </div>
+                                <span class="small text-muted">Due @d.DueDate.ToString("yyyy-MM-dd")</span>
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(d.Description))
+                            {
+                                <div class="small text-muted mt-1">@d.Description</div>
+                            }
+
+                            @if (d.Status == BrandNest.Models.DeliverableStatus.Submitted || d.Status == BrandNest.Models.DeliverableStatus.Approved || d.Status == BrandNest.Models.DeliverableStatus.RevisionRequested)
+                            {
+                                <div class="small mt-2">
+                                    @if (!string.IsNullOrWhiteSpace(d.SubmissionUrl))
+                                    {
+                                        <div>Submission: <a href="@d.SubmissionUrl" target="_blank" rel="noopener noreferrer">@d.SubmissionUrl</a></div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(d.SubmissionNotes))
+                                    {
+                                        <div>Notes: @d.SubmissionNotes</div>
+                                    }
+                                    @if (d.SubmittedAt.HasValue)
+                                    {
+                                        <div class="text-muted">Submitted @d.SubmittedAt.Value.ToString("yyyy-MM-dd HH:mm")</div>
+                                    }
+                                </div>
+                            }
+
+                            @if (d.Status == BrandNest.Models.DeliverableStatus.RevisionRequested && !string.IsNullOrWhiteSpace(d.ReviewFeedback))
+                            {
+                                <div class="alert alert-warning py-2 px-3 mt-2 mb-0 small">
+                                    <strong>Revision requested:</strong> @d.ReviewFeedback
+                                </div>
+                            }
+
+                            @if (d.CanSubmit)
+                            {
+                                <hr />
+                                <form method="post" asp-action="SubmitDeliverable" class="row g-2">
+                                    <input type="hidden" name="DeliverableId" value="@d.Id" />
+                                    <input type="hidden" name="CollaborationId" value="@Model.Id" />
+                                    <input type="hidden" name="ConcurrencyToken" value="@Model.ConcurrencyToken" />
+                                    <div class="col-md-6">
+                                        <label class="form-label small" for="SubmissionUrl-@d.Id">Submission URL</label>
+                                        <input id="SubmissionUrl-@d.Id" name="SubmissionUrl" type="url" class="form-control" placeholder="https://..." required />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small" for="SubmissionNotes-@d.Id">Notes</label>
+                                        <input id="SubmissionNotes-@d.Id" name="SubmissionNotes" class="form-control" maxlength="2000" />
+                                    </div>
+                                    <div class="col-12">
+                                        <button type="submit" class="btn btn-sm btn-primary">Submit Deliverable</button>
+                                    </div>
+                                </form>
+                            }
+
+                            @if (d.CanReview)
+                            {
+                                <hr />
+                                <div class="d-flex gap-2">
+                                    <form method="post" asp-action="ApproveDeliverable" asp-route-id="@d.Id" class="m-0">
+                                        <input type="hidden" name="ConcurrencyToken" value="@Model.ConcurrencyToken" />
+                                        <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                                    </form>
+                                </div>
+                                <form method="post" asp-action="RequestRevision" class="mt-2">
+                                    <input type="hidden" name="DeliverableId" value="@d.Id" />
+                                    <input type="hidden" name="CollaborationId" value="@Model.Id" />
+                                    <input type="hidden" name="ConcurrencyToken" value="@Model.ConcurrencyToken" />
+                                    <div class="mb-2">
+                                        <label class="form-label small" for="ReviewFeedback-@d.Id">Request a revision</label>
+                                        <textarea id="ReviewFeedback-@d.Id" name="ReviewFeedback" class="form-control" rows="2" maxlength="2000" placeholder="Feedback for the influencer" required></textarea>
+                                    </div>
+                                    <button type="submit" class="btn btn-sm btn-outline-warning">Request Revision</button>
+                                </form>
+                            }
+                        </div>
+                    }
+                }
+
+                @if (Model.CanAddDeliverable)
+                {
+                    <hr />
+                    <h6>Add a deliverable</h6>
+                    <form method="post" asp-action="AddDeliverable" class="row g-2">
+                        <input type="hidden" name="CollaborationId" value="@Model.Id" />
+                        <input type="hidden" name="ConcurrencyToken" value="@Model.ConcurrencyToken" />
+                        <div class="col-md-6">
+                            <label class="form-label small" for="NewTitle">Title</label>
+                            <input id="NewTitle" name="Title" class="form-control" maxlength="200" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small" for="NewDueDate">Due date</label>
+                            <input id="NewDueDate" name="DueDate" type="date" class="form-control" required />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small" for="NewDescription">Description</label>
+                            <input id="NewDescription" name="Description" class="form-control" maxlength="2000" />
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Add Deliverable</button>
+                        </div>
+                    </form>
+                }
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h5 class="mb-0">Activity</h5></div>
+            <div class="card-body">
+                @if (Model.Activities.Count == 0)
+                {
+                    <p class="text-muted mb-0">No activity yet.</p>
+                }
+                else
+                {
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var a in Model.Activities)
+                        {
+                            <li class="mb-2">
+                                <div class="small text-muted">@a.CreatedAt.ToString("yyyy-MM-dd HH:mm") &middot; @a.UserName</div>
+                                <div>@a.Text</div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        @if (Model.CanSubmitForReview || Model.CanStartReview || Model.CanComplete)
+        {
+            <div class="card mb-3">
+                <div class="card-header"><h5 class="mb-0">Your Actions</h5></div>
+                <div class="card-body">
+                    @if (Model.CanSubmitForReview)
+                    {
+                        <form method="post" asp-action="SubmitForReview" asp-route-id="@Model.Id" class="mb-2">
+                            <input type="hidden" name="ConcurrencyToken" value="@Model.ConcurrencyToken" />
+                            <button type="submit" class="btn btn-primary w-100">Submit for Review</button>
+                        </form>
+                    }
+                    @if (Model.CanStartReview)
+                    {
+                        <form method="post" asp-action="StartReview" asp-route-id="@Model.Id" class="mb-2">
+                            <input type="hidden" name="ConcurrencyToken" value="@Model.ConcurrencyToken" />
+                            <button type="submit" class="btn btn-primary w-100">Start Review</button>
+                        </form>
+                    }
+                    @if (Model.CanComplete)
+                    {
+                        <form method="post" asp-action="Complete" asp-route-id="@Model.Id" class="mb-2">
+                            <input type="hidden" name="ConcurrencyToken" value="@Model.ConcurrencyToken" />
+                            <button type="submit" class="btn btn-success w-100">Complete Collaboration</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="card mb-3">
+                <div class="card-body text-center text-muted">
+                    This collaboration is @Model.StageText.ToLower(). No further stage actions are available.
+                </div>
+            </div>
+        }
+
+        <div class="card">
+            <div class="card-header"><h5 class="mb-0">Stage Flow</h5></div>
+            <div class="card-body small">
+                <p class="mb-1"><strong>Accepted</strong> &mdash; influencer submits every deliverable, then submits for review.</p>
+                <p class="mb-1"><strong>ContentSubmitted</strong> &mdash; brand owner starts the review.</p>
+                <p class="mb-1"><strong>UnderReview</strong> &mdash; brand owner approves or requests a revision per deliverable.</p>
+                <p class="mb-1"><strong>Completed</strong> &mdash; all deliverables approved; final stage.</p>
+                <p class="mb-0 text-muted">Requesting a revision returns the collaboration to Accepted so the influencer can resubmit.</p>
+            </div>
+        </div>
+    </div>
+</div>
