@@ -145,6 +145,7 @@
                                 <hr />
                                 <div class="d-flex gap-2">
                                     <form method="post" asp-action="ApproveDeliverable" asp-route-id="@d.Id" class="m-0">
+                                        <input type="hidden" name="CollaborationId" value="@Model.Id" />
                                         <input type="hidden" name="ConcurrencyToken" value="@Model.ConcurrencyToken" />
                                         <button type="submit" class="btn btn-sm btn-success">Approve</button>
                                     </form>

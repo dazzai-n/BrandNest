@@ -172,7 +172,7 @@ public class CollaborationController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ApproveDeliverable(int id, Guid concurrencyToken)
+    public async Task<IActionResult> ApproveDeliverable(int id, Guid concurrencyToken, int collaborationId)
     {
         var userId = CurrentUserId;
         if (userId == null) return Challenge();
@@ -182,7 +182,7 @@ public class CollaborationController : Controller
         if (!result.Success)
         {
             TempData["ErrorMessage"] = result.ErrorMessage;
-            return RedirectToAction(nameof(Details), new { id = result.CollaborationId });
+            return RedirectToAction(nameof(Details), new { id = collaborationId });
         }
 
         TempData["SuccessMessage"] = "Deliverable approved.";
