@@ -1,0 +1,87 @@
+@model List<BrandNest.ViewModels.BrandMatchViewModel>
+@{
+    ViewData["Title"] = "Find Matching Brands";
+    ViewData["ActivePage"] = "InfluencerMatch";
+}
+
+<h1 class="mb-4">Brands Matching Your Profile</h1>
+
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Influencer Discovery</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Find Brands</li>
+    </ol>
+</nav>
+
+@if (Model.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <div class="text-muted mb-3 fs-1">🏢</div>
+            <h4>No matching brands found</h4>
+            <p class="text-muted">
+                No verified brands in your category (<strong>@ViewBag.UserCategory</strong>) were found.
+                <br />
+                <a asp-action="MyProfile" class="btn btn-outline-primary mt-2">Update My Profile</a>
+            </p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="mb-3">
+        <p class="text-muted">Found @Model.Count brand(s) in your category. Brands with budget overlap are shown first.</p>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 g-4">
+        @foreach (var brand in Model)
+        {
+            <div class="col">
+                <div class="card h-100 shadow-sm @(brand.BudgetOverlap ? "border-success" : "")">
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="card-title mb-0">@brand.BrandName</h5>
+                            @if (brand.IsVerified)
+                            {
+                                <span class="badge bg-success">Verified</span>
+                            }
+                        </div>
+
+                        <p class="card-text small text-muted mb-2">
+                            <span class="badge bg-primary">@brand.Category</span>
+                        </p>
+
+                        <div class="small text-muted mb-3 flex-grow-1">
+                            @if (!string.IsNullOrEmpty(brand.Description))
+                            {
+                                <div class="mb-2">@brand.Description</div>
+                            }
+                            <div><strong>Owner:</strong> @brand.OwnerName</div>
+                            @if (brand.CollaborationBudget.HasValue)
+                            {
+                                <div><strong>Collaboration Budget:</strong> @brand.CollaborationBudget.Value.ToString("C0") @(brand.BudgetOverlap ? " <span class='text-success'>(✓ Overlaps your range)</span>" : "")</div>
+                            }
+                            else
+                            {
+                                <div><strong>Collaboration Budget:</strong> Not specified</div>
+                            }
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            @* Future: Link to brand page or proposal creation *@
+                            <button class="btn btn-outline-primary btn-sm flex-grow-1" disabled>View Brand Page</button>
+                            @if (brand.IsVerified)
+                            {
+                                <span class="btn btn-success btn-sm" disabled>Verified ✓</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="mt-4">
+        <a asp-action="MyProfile" class="btn btn-outline-secondary">← Back to My Profile</a>
+    </div>
+}

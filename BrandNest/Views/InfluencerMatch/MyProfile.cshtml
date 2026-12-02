@@ -1,0 +1,130 @@
+@model BrandNest.ViewModels.InfluencerProfileEditViewModel
+@{
+    ViewData["Title"] = "My Influencer Profile";
+    ViewData["ActivePage"] = "InfluencerMatch";
+}
+
+<h1 class="mb-4">My Influencer Profile</h1>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="row">
+    <div class="col-md-8">
+        <form method="post" asp-action="MyProfile">
+            <div asp-validation-summary="All" class="text-danger"></div>
+
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Basic Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="ContentCategory" class="form-label"></label>
+                            <select asp-for="ContentCategory" asp-items="@(new SelectList(Model.AvailableCategories, Model.ContentCategory))" class="form-select"></select>
+                            <span asp-validation-for="ContentCategory" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="AudienceSize" class="form-label"></label>
+                            <input asp-for="AudienceSize" class="form-control" placeholder="e.g., 50k-100k" />
+                            <span asp-validation-for="AudienceSize" class="text-danger"></span>
+                            <div class="form-text">Format: 10k-50k, 100k-500k, 500k+, etc.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Location" class="form-label"></label>
+                            <input asp-for="Location" class="form-control" placeholder="e.g., New York, USA" />
+                            <span asp-validation-for="Location" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="BudgetRange" class="form-label"></label>
+                            <input asp-for="BudgetRange" class="form-control" placeholder="e.g., $500-$2000" />
+                            <span asp-validation-for="BudgetRange" class="text-danger"></span>
+                            <div class="form-text">Display string shown to brands.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Budget Details (for matching)</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="BudgetMin" class="form-label"></label>
+                            <input asp-for="BudgetMin" class="form-control" step="100" placeholder="0" min="0" />
+                            <span asp-validation-for="BudgetMin" class="text-danger"></span>
+                            <div class="form-text">Minimum budget you accept (numeric for matching).</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="BudgetMax" class="form-label"></label>
+                            <input asp-for="BudgetMax" class="form-control" step="100" placeholder="5000" min="0" />
+                            <span asp-validation-for="BudgetMax" class="text-danger"></span>
+                            <div class="form-text">Maximum budget you typically work with.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Audience & Bio</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label asp-for="AudienceInfo" class="form-label"></label>
+                        <textarea asp-for="AudienceInfo" class="form-control" rows="3" placeholder="Describe your audience demographics, interests, etc."></textarea>
+                        <span asp-validation-for="AudienceInfo" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Bio" class="form-label"></label>
+                        <textarea asp-for="Bio" class="form-control" rows="4" placeholder="Tell brands about yourself, your style, past collaborations..."></textarea>
+                        <span asp-validation-for="Bio" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Availability</h5>
+                </div>
+                <div class="card-body">
+                    <div class="form-check form-switch">
+                        <input asp-for="IsAvailable" class="form-check-input" />
+                        <label class="form-check-label" asp-for="IsAvailable">Available for new collaborations</label>
+                    </div>
+                    <div class="form-text">When unchecked, you won't appear in brand match searches.</div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Save Profile</button>
+                <a asp-action="FindBrands" class="btn btn-outline-secondary">Find Matching Brands</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Tips for a Great Profile</h5>
+            </div>
+            <div class="card-body">
+                <ul class="small mb-0">
+                    <li>Use specific audience sizes (e.g., "50k-100k") for better matching</li>
+                    <li>Set realistic budget ranges - brands filter by these</li>
+                    <li>Detailed audience info helps brands understand fit</li>
+                    <li>A compelling bio increases collaboration requests</li>
+                    <li>Keep availability updated</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>

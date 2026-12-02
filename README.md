@@ -47,11 +47,25 @@ The app targets .NET 10. Use `global.json` to pin the SDK:
 
 ## Migrations
 
+The EF Core tools are pinned as a local tool in `dotnet-tools.json` (committed). Restore them once with `dotnet tool restore`, then use `dotnet ef ...`:
+
+- Restore local tools: `dotnet tool restore`
 - Create a migration: `dotnet ef migrations add <Name> --context BrandNest.Data.AppDbContext`
 - Apply migrations: `dotnet ef database update --context BrandNest.Data.AppDbContext`
 - The initial migration is `InitialCreate` and is already applied to the development database.
 
 The `DbSeeder` runs automatically in Development and creates roles, categories, demo users, brands, and influencer profiles.
+
+## Features Implemented
+
+### R12: Influencer Discovery & Matching
+- **Influencer Directory** (`/InfluencerMatch`): Filterable, searchable, paginated list of influencer profiles with keyword, category, location, audience size, and budget filters. Sorting by audience, budget, name, or newest.
+- **Influencer Details** (`/InfluencerMatch/Details/{id}`): Full profile view with bio, audience info, budget range, and availability.
+- **Brand Match** (`/InfluencerMatch/Match`): BrandOwners select one of their brands and optional filters (budget override, location, minimum audience) to get ranked influencer matches with a 0-100 score and detailed breakdown (Category 40%, Budget 30%, Audience 20%, Location 10%).
+- **My Profile** (`/InfluencerMatch/MyProfile`): Influencers edit their own profile (category, audience, location, budget min/max, bio, availability).
+- **Find Brands** (`/InfluencerMatch/FindBrands`): Influencers see verified brands in their content category, with budget overlap indicators.
+- **Role-based access**: Directory/Details for all logged-in users; Match for BrandOwners only; MyProfile/FindBrands for Influencers only.
+- **Migration**: `AddInfluencerMatching` adds `BudgetMin`, `BudgetMax`, `Bio`, `IsAvailable` to `InfluencerProfile` and `CollaborationBudget` to `Brand`.
 
 ## Demo Accounts
 
@@ -71,12 +85,12 @@ All passwords are development-only (`Demo@12345`).
 
 ```
 BrandNest/                          # ASP.NET Core MVC project
-  Controllers/                      # Thin controllers (Account, Home)
+  Controllers/                      # Thin controllers (Account, Home, InfluencerMatch)
   Data/                             # AppDbContext, DbSeeder, Migrations
   Models/                           # ApplicationUser, Category, Brand, InfluencerProfile, Notification, UserRole
-  Services/                         # INotificationService, NotificationService
-  ViewModels/                       # RegisterViewModel, LoginViewModel
-  Views/                            # Razor views (Account, Home, Shared)
+  Services/                         # INotificationService, NotificationService, IInfluencerMatchService, InfluencerMatchService
+  ViewModels/                       # RegisterViewModel, LoginViewModel, InfluencerFilterViewModel, InfluencerCardViewModel, InfluencerDetailsViewModel, MatchResultViewModel, InfluencerProfileEditViewModel, BrandMatchViewModel, PagedResult, MatchScoreBreakdown
+  Views/                            # Razor views (Account, Home, Shared, InfluencerMatch)
   wwwroot/                          # Static assets (uploads/)
   appsettings.json                  # Committed config (placeholder connection string)
   appsettings.Development.json      # Local config (real password, git-ignored)
@@ -86,6 +100,7 @@ global.json                         # .NET SDK pin (10.0.404)
 .gitignore                          # Git ignore rules
 docs/
   AI_USAGE_LOG.md                   # AI usage disclosure
+  TESTING.md                        # Manual test cases
 README.md                           # This file
 ```
 

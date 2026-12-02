@@ -30,4 +30,10 @@ public class Brand
 
     [ForeignKey(nameof(OwnerId))]
     public ApplicationUser? Owner { get; set; }
+
+    /// <summary>
+    /// Budget allocated for influencer collaborations (for matching).
+    /// </summary>
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal? CollaborationBudget { get; set; }
 }

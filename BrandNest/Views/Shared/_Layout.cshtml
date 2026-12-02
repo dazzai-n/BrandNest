@@ -20,39 +20,15 @@
                     <li class="nav-item">
                         <a class="nav-link @(ViewData["ActivePage"] as string == "Home" ? "active" : "")" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
                     </li>
-                    @if (User.IsInRole("BrandOwner") || User.IsInRole("Influencer"))
+                    @* Influencer Discovery is authorized for all authenticated roles (BrandOwner, Influencer, Member, Admin). *@
+                    @if (User.Identity?.IsAuthenticated == true)
                     {
                         <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="InfluencerMatch" asp-action="Index">Influencer Discovery</a>
+                            <a class="nav-link @(ViewData["ActivePage"] as string == "InfluencerMatch" ? "active" : "")" asp-area="" asp-controller="InfluencerMatch" asp-action="Index">Influencer Discovery</a>
                         </li>
                     }
-                    @if (User.IsInRole("BrandOwner"))
-                    {
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Proposal" asp-action="Index">Collaboration Proposals</a>
-                        </li>
-                    }
-                    @if (User.IsInRole("BrandOwner") || User.IsInRole("Influencer"))
-                    {
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Collaboration" asp-action="Index">Collaborations</a>
-                        </li>
-                    }
-                    @if (User.IsInRole("BrandOwner"))
-                    {
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Verification" asp-action="Index">Brand Verification</a>
-                        </li>
-                    }
-                    @if (User.IsInRole("Admin"))
-                    {
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Complaint" asp-action="Index">Complaints &amp; Moderation</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Verification" asp-action="Pending">Verification Requests</a>
-                        </li>
-                    }
+                    @* Links below are hidden until their controllers/features are built:
+                       Proposal (R13), Collaboration (R14), Verification (R19), Complaint (R20). *@
                 </ul>
                 <ul class="navbar-nav mb-2 mb-lg-0">
 @if (User.Identity?.IsAuthenticated == true)
@@ -62,7 +38,22 @@
             @(User.Identity.Name ?? "User") (@User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value)
         </a>
         <ul class="dropdown-menu dropdown-menu-end">
-            <li><a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="Logout">Logout</a></li>
+            @if (User.IsInRole("Influencer"))
+            {
+                <li><a class="dropdown-item" asp-area="" asp-controller="InfluencerMatch" asp-action="MyProfile">My Influencer Profile</a></li>
+                <li><a class="dropdown-item" asp-area="" asp-controller="InfluencerMatch" asp-action="FindBrands">Find Matching Brands</a></li>
+                <li><hr class="dropdown-divider" /></li>
+            }
+            @if (User.IsInRole("BrandOwner"))
+            {
+                <li><a class="dropdown-item" asp-area="" asp-controller="InfluencerMatch" asp-action="Match">Find Influencer Matches</a></li>
+                <li><hr class="dropdown-divider" /></li>
+            }
+            <li>
+                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                    <button type="submit" class="dropdown-item">Logout</button>
+                </form>
+            </li>
         </ul>
     </li>
 }

@@ -20,7 +20,6 @@ obj/
 
 ## ASP.NET Core
 appsettings.Development.json
-launchSettings.json
 
 ## Uploads
 wwwroot/uploads/
@@ -31,6 +30,3 @@ wwwroot/uploads/
 
 ## Kilo / editor
 .vscode/
-
-## Local .NET tools
-dotnet-tools.json

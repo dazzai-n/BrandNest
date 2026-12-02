@@ -1,0 +1,155 @@
+@model BrandNest.ViewModels.PagedResult<BrandNest.ViewModels.InfluencerCardViewModel>
+@{
+    ViewData["Title"] = "Influencer Discovery";
+    ViewData["ActivePage"] = "InfluencerMatch";
+    var filter = ViewData["Filter"] as BrandNest.ViewModels.InfluencerFilterViewModel ?? new BrandNest.ViewModels.InfluencerFilterViewModel();
+}
+
+<h1 class="mb-4">Influencer Discovery</h1>
+
+<!-- Filter Form -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0">Filters</h5>
+    </div>
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label asp-for="@filter.Keyword" class="form-label"></label>
+                <input type="text" name="Keyword" value="@filter.Keyword" class="form-control" placeholder="Search name, category, bio..." />
+            </div>
+            <div class="col-md-2">
+                <label asp-for="@filter.ContentCategory" class="form-label"></label>
+                <select name="ContentCategory" class="form-select" asp-items="@(new SelectList(filter.AvailableCategories, filter.ContentCategory))">
+                    <option value="">All Categories</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="@filter.Location" class="form-label"></label>
+                <select name="Location" class="form-select" asp-items="@(new SelectList(filter.AvailableLocations, filter.Location))">
+                    <option value="">All Locations</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="@filter.MinAudienceSize" class="form-label"></label>
+                <input type="number" name="MinAudienceSize" value="@filter.MinAudienceSize" class="form-control" placeholder="Min (e.g. 10000)" min="0" />
+            </div>
+            <div class="col-md-2">
+                <label asp-for="@filter.MaxAudienceSize" class="form-label"></label>
+                <input type="number" name="MaxAudienceSize" value="@filter.MaxAudienceSize" class="form-control" placeholder="Max (e.g. 500000)" min="0" />
+            </div>
+            <div class="col-md-1">
+                <label asp-for="@filter.MinBudget" class="form-label"></label>
+                <input type="number" step="100" name="MinBudget" value="@filter.MinBudget" class="form-control" placeholder="Min $" min="0" />
+            </div>
+            <div class="col-md-1">
+                <label asp-for="@filter.MaxBudget" class="form-label"></label>
+                <input type="number" step="100" name="MaxBudget" value="@filter.MaxBudget" class="form-control" placeholder="Max $" min="0" />
+            </div>
+            <div class="col-md-2">
+                <label asp-for="@filter.SortBy" class="form-label"></label>
+                <select name="SortBy" class="form-select" asp-items="@(new SelectList(new[] { "newest", "audience", "budget", "name" }, filter.SortBy))">
+                    <option value="newest">Newest</option>
+                    <option value="audience">Audience Size</option>
+                    <option value="budget">Budget</option>
+                    <option value="name">Name</option>
+                </select>
+            </div>
+            <div class="col-md-1 d-flex align-items-end">
+                <div class="form-check form-switch">
+                    <input type="checkbox" id="SortDesc" name="SortDesc" value="true" class="form-check-input" @(filter.SortDesc ? "checked" : "") />
+                    <input type="hidden" name="SortDesc" value="false" />
+                    <label class="form-check-label small" for="SortDesc">Desc</label>
+                </div>
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary me-2">Apply Filters</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Results -->
+@if (Model.Items.Count == 0)
+{
+    <div class="text-center py-5">
+        <div class="text-muted mb-3">🔍</div>
+        <h4>No influencers found</h4>
+        <p class="text-muted">Try adjusting your filters or <a asp-action="Index">clear all filters</a>.</p>
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+        @foreach (var influencer in Model.Items)
+        {
+            <div class="col">
+                <div class="card h-100 shadow-sm">
+                    @if (!string.IsNullOrEmpty(influencer.ProfileImageUrl))
+                    {
+                        <img src="@influencer.ProfileImageUrl" class="card-img-top" alt="@influencer.Name" style="height: 200px; object-fit: cover;" />
+                    }
+                    else
+                    {
+                        <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                            <span class="text-muted">No Image</span>
+                        </div>
+                    }
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title">@influencer.Name</h5>
+                        <p class="card-text small text-muted flex-grow-1">
+                            <span class="badge bg-primary">@influencer.ContentCategory</span>
+                            @if (!string.IsNullOrEmpty(influencer.Location))
+                            {
+                                <span class="badge bg-secondary ms-1">@influencer.Location</span>
+                            }
+                        </p>
+                        <div class="small text-muted">
+                            <div><strong>Audience:</strong> @influencer.AudienceSize</div>
+                            @if (!string.IsNullOrEmpty(influencer.BudgetRange))
+                            {
+                                <div><strong>Budget:</strong> @influencer.BudgetRange</div>
+                            }
+                        </div>
+                        @if (!string.IsNullOrEmpty(influencer.Bio))
+                        {
+                            <p class="card-text small text-truncate" style="max-height: 40px; overflow: hidden;">@influencer.Bio</p>
+                        }
+                    </div>
+                    <div class="card-footer bg-transparent border-0 pt-0">
+                        <a asp-action="Details" asp-route-id="@influencer.Id" class="btn btn-outline-primary w-100">View Profile</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Pagination -->
+    @if (Model.TotalPages > 1)
+    {
+        <nav aria-label="Influencer pagination" class="mt-4">
+            <ul class="pagination justify-content-center">
+                @if (Model.HasPreviousPage)
+                {
+                    <li class="page-item">
+                        <a class="page-link" href="@Url.Action("Index", new { page = Model.PageNumber - 1, Keyword = filter.Keyword, ContentCategory = filter.ContentCategory, Location = filter.Location, MinAudienceSize = filter.MinAudienceSize, MaxAudienceSize = filter.MaxAudienceSize, MinBudget = filter.MinBudget, MaxBudget = filter.MaxBudget, SortBy = filter.SortBy, SortDesc = filter.SortDesc })">Previous</a>
+                    </li>
+                }
+                @for (int i = Math.Max(1, Model.PageNumber - 2); i <= Math.Min(Model.TotalPages, Model.PageNumber + 2); i++)
+                {
+                    <li class="page-item @(i == Model.PageNumber ? "active" : "")">
+                        <a class="page-link" href="@Url.Action("Index", new { page = i, Keyword = filter.Keyword, ContentCategory = filter.ContentCategory, Location = filter.Location, MinAudienceSize = filter.MinAudienceSize, MaxAudienceSize = filter.MaxAudienceSize, MinBudget = filter.MinBudget, MaxBudget = filter.MaxBudget, SortBy = filter.SortBy, SortDesc = filter.SortDesc })">@i</a>
+                    </li>
+                }
+                @if (Model.HasNextPage)
+                {
+                    <li class="page-item">
+                        <a class="page-link" href="@Url.Action("Index", new { page = Model.PageNumber + 1, Keyword = filter.Keyword, ContentCategory = filter.ContentCategory, Location = filter.Location, MinAudienceSize = filter.MinAudienceSize, MaxAudienceSize = filter.MaxAudienceSize, MinBudget = filter.MinBudget, MaxBudget = filter.MaxBudget, SortBy = filter.SortBy, SortDesc = filter.SortDesc })">Next</a>
+                    </li>
+                }
+            </ul>
+        </nav>
+        <p class="text-center text-muted small">Showing @((Model.PageNumber - 1) * Model.PageSize + 1) to @Math.Min(Model.PageNumber * Model.PageSize, Model.TotalCount) of @Model.TotalCount influencers</p>
+    }
+}
