@@ -208,3 +208,29 @@ Controller is now `[Authorize(Roles = "BrandOwner,Influencer")]`; Create GET/POS
 | R13 | inf1 GET /Proposal/Details/6 (temp proposal, deleted after) | 200 | "Temp Role Test" shown (party) | Passed (HTTP-level) |
 | R14 | owner1 GET /Proposal/Details/6 (temp, deleted after) | 200 | party | Passed (HTTP-level) |
 | R15 | owner2 GET /Proposal/Details/2 (not his) | 404 | Not Found | Passed (HTTP-level) |
+
+## R14 Collaboration Progress & Campaign Tracking Tests (EXECUTED — curl.exe -k, per-user cookie jars, real anti-forgery + real ConcurrencyToken scraped from each page)
+
+A collaboration is created automatically (same transaction) when a proposal is accepted.
+Deliverables are split from the proposal's ContentDeliverables on new lines, `;` and `,`
+(trimmed, empty dropped, max 20, truncated to 200). Stage flow:
+Accepted(0) → ContentSubmitted(1) → UnderReview(2) → Completed(3); a requested revision
+returns the collaboration to Accepted(0). Completed is final. Every action compares the
+page-load ConcurrencyToken; a mismatch returns "Please refresh and try again."
+
+| # | Request | Real Result | Status |
+|---|---------|-------------|--------|
+| C1 | owner1 creates proposal (BrandId=1, inf1) then inf1 Accepts | 302; proposal Status=2 (Accepted); Collaboration created with 3 deliverables "Post A","Post B","Post C" | Passed (HTTP-level) |
+| C2 | inf1 submits all 3 deliverables then SubmitForReview | 302; Stage=1 (ContentSubmitted) | Passed (HTTP-level) |
+| C3 | owner1 StartReview | 302; Stage=2 (UnderReview) | Passed (HTTP-level) |
+| C4 | owner1 approves all 3 deliverables then Complete | 302; all Deliverable Status=2 (Approved); Stage=3 (Completed) | Passed (HTTP-level) |
+| C5 | Activity log after full flow | 10 entries: Collaboration started, 3×Submitted, Submitted for review, Started review, 3×Approved, Completed collaboration | Passed (HTTP-level) |
+| C6 | Revision: owner2→inf3 accept, submit, submit-for-review, owner2 StartReview, RequestRevision | 302; Stage=0 (Accepted); Deliverable Status=3 (RevisionRequested) | Passed (HTTP-level) |
+| C7 | Influencer POST StartReview (not brand owner) | 302; Stage unchanged (0) | Passed (HTTP-level) |
+| C8 | Stale token: POST SubmitDeliverable with zero token | 302; Deliverable Status unchanged (3) | Passed (HTTP-level) |
+| C9 | In-role outsider: owner2 GET /Collaboration/Details/3 (not his) | 404 | Passed (HTTP-level) |
+| C10 | Wrong role: member GET /Collaboration/Details/3 | 302 (AccessDenied/Login) | Passed (HTTP-level) |
+
+Note: all self-created test rows (proposals 7 & 8, collaborations 3 & 4, their
+deliverables/activities/notifications) were deleted after the run; the seeded proposals
+(1, 2, 5) and their collaborations (1, 2) were left untouched.
