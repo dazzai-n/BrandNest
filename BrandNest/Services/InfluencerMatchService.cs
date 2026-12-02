@@ -147,7 +147,6 @@ public class InfluencerMatchService : IInfluencerMatchService
             Id = profile.Id,
             UserId = profile.UserId,
             Name = profile.User.Name,
-            Email = profile.User.Email ?? string.Empty,
             ContentCategory = profile.ContentCategory,
             AudienceSize = profile.AudienceSize,
             Location = profile.Location,
@@ -156,8 +155,7 @@ public class InfluencerMatchService : IInfluencerMatchService
             BudgetMax = profile.BudgetMax,
             AudienceInfo = profile.AudienceInfo,
             Bio = profile.Bio,
-            IsAvailable = profile.IsAvailable,
-            CreatedAt = profile.User.LockoutEnd?.DateTime ?? DateTime.MinValue // Placeholder
+            IsAvailable = profile.IsAvailable
         };
     }
 

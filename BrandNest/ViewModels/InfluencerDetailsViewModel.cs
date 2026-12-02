@@ -13,9 +13,6 @@ public class InfluencerDetailsViewModel
     [Display(Name = "Name")]
     public string Name { get; set; } = string.Empty;
 
-    [Display(Name = "Email")]
-    public string Email { get; set; } = string.Empty;
-
     [Display(Name = "Content Category")]
     public string ContentCategory { get; set; } = string.Empty;
 
@@ -42,6 +39,4 @@ public class InfluencerDetailsViewModel
 
     [Display(Name = "Available for Collaborations")]
     public bool IsAvailable { get; set; }
-
-    public DateTime CreatedAt { get; set; }
 }
