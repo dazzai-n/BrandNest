@@ -34,7 +34,7 @@ namespace BrandNest.Data.Migrations
                 table: "InfluencerProfiles",
                 type: "tinyint(1)",
                 nullable: false,
-                defaultValue: false);
+                defaultValue: true);
 
             migrationBuilder.AddColumn<decimal>(
                 name: "CollaborationBudget",
