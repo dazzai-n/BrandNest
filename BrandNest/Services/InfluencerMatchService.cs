@@ -296,24 +296,28 @@ public class InfluencerMatchService : IInfluencerMatchService
             }
         }
 
-        // 3. Audience Size (20 points) - scaled against minimum audience
-        var audienceMin = ParseAudienceMin(influencer.AudienceSize);
-        if (minAudience.HasValue && minAudience.Value > 0 && audienceMin > 0)
+        // 3. Audience Size (20 points) - scaled against minimum audience.
+        // A missing or non-positive minimum (null or <= 0) is treated the same:
+        // the audience criterion counts as satisfied, so an influencer with any
+        // parsed audience gets the full 20 points; an unknown audience gets 0.
+        var audienceMin = AudienceSizeParser.ParseMin(influencer.AudienceSize);
+        if (minAudience == null || minAudience.Value <= 0)
         {
-            if (audienceMin >= minAudience.Value)
+            // No minimum filter (null or <= 0): satisfied if audience is known.
+            breakdown.AudienceSize = audienceMin > 0 ? AudienceWeight : 0;
+        }
+        else if (audienceMin > 0)
+        {
+            var minimum = minAudience.Value;
+            if (audienceMin >= minimum)
             {
                 breakdown.AudienceSize = AudienceWeight;
             }
             else
             {
                 // Proportional score
-                breakdown.AudienceSize = (int)(AudienceWeight * ((double)audienceMin / minAudience.Value));
+                breakdown.AudienceSize = (int)(AudienceWeight * ((double)audienceMin / minimum));
             }
-        }
-        else if (!minAudience.HasValue)
-        {
-            // If no minimum specified, give full points for having any audience
-            breakdown.AudienceSize = audienceMin > 0 ? AudienceWeight : 0;
         }
 
         // 4. Location Match (10 points) - exact string match (case-insensitive)
@@ -330,44 +334,13 @@ public class InfluencerMatchService : IInfluencerMatchService
 
     /// <summary>
     /// Parses the minimum audience from a string like "50k-100k" or "10k-50k".
-    /// Returns the numeric value (e.g., 50000 for "50k").
+    /// Delegates to the pure, testable <see cref="AudienceSizeParser"/>.
     /// </summary>
-    private int ParseAudienceMin(string audienceSize)
-    {
-        if (string.IsNullOrWhiteSpace(audienceSize))
-            return 0;
-
-        var parts = audienceSize.Split('-', '+');
-        var firstPart = parts[0].Trim().ToLower();
-
-        return firstPart switch
-        {
-            var s when s.EndsWith("k") => (int)(double.Parse(s.TrimEnd('k')) * 1000),
-            var s when s.EndsWith("m") => (int)(double.Parse(s.TrimEnd('m')) * 1000000),
-            _ => int.TryParse(firstPart, out var val) ? val : 0
-        };
-    }
+    private static int ParseAudienceMin(string audienceSize) => AudienceSizeParser.ParseMin(audienceSize);
 
     /// <summary>
     /// Parses the maximum audience from a string like "50k-100k".
-    /// Returns the numeric value (e.g., 100000 for "100k").
+    /// Delegates to the pure, testable <see cref="AudienceSizeParser"/>.
     /// </summary>
-    private int ParseAudienceMax(string audienceSize)
-    {
-        if (string.IsNullOrWhiteSpace(audienceSize))
-            return int.MaxValue;
-
-        var parts = audienceSize.Split('-', '+');
-        if (parts.Length < 2)
-            return ParseAudienceMin(audienceSize);
-
-        var lastPart = parts[1].Trim().ToLower();
-
-        return lastPart switch
-        {
-            var s when s.EndsWith("k") => (int)(double.Parse(s.TrimEnd('k')) * 1000),
-            var s when s.EndsWith("m") => (int)(double.Parse(s.TrimEnd('m')) * 1000000),
-            _ => int.TryParse(lastPart, out var val) ? val : int.MaxValue
-        };
-    }
+    private static int ParseAudienceMax(string audienceSize) => AudienceSizeParser.ParseMax(audienceSize);
 }
