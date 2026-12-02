@@ -72,13 +72,16 @@ garbage value never claims a zero audience and never wrongly excludes the row.
 
 ## Match Score Calculation Verification (for viva)
 
-**Test with owner1 (Urban Threads, Fashion, Budget $1500) matching:**
+**Test with owner1 (Urban Threads, Fashion, Budget $1500) matching — EXECUTED against real MySQL DB:**
+
+Command: console harness calling `InfluencerMatchService.GetMatchesForBrandAsync(urbanThreads.Id)`.
+Real output:
 
 | Influencer | Category (40) | Budget (30) | Audience (20) | Location (10) | Total | Notes |
 |------------|---------------|-------------|---------------|---------------|-------|-------|
 | inf1 (Fashion, NY, $500-2000, 50k-100k) | 40 ✓ | 30 ✓ ($1500 in range) | 20 ✓ (no min) | 0 | **90** | Best match |
 | inf2 (Tech, London, $1000-5000, 100k-500k) | 0 ✗ | 30 ✓ ($1500 in range) | 20 ✓ | 0 | **50** | Category mismatch |
-| inf3 (Beauty, Toronto, $200-1000, 10k-50k) | 0 ✗ | 15 ✓ (partial, $1500 near 1000) | 20 ✓ | 0 | **35** | Budget near match |
+| inf3 (Beauty, Toronto, $200-1000, 10k-50k) | 0 ✗ | 0 ✗ ($1500 outside 20% tolerance of 200-1000 → max 1160) | 20 ✓ | 0 | **20** | Budget out of range |
 
 **With Location="New York, USA":** inf1 gets +10 = 100 (capped at 100)
 
