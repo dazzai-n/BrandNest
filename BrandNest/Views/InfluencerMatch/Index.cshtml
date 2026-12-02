@@ -57,7 +57,8 @@
             </div>
             <div class="col-md-1 d-flex align-items-end">
                 <div class="form-check form-switch">
-                    <input type="checkbox" name="SortDesc" class="form-check-input" @(filter.SortDesc ? "checked" : "") />
+                    <input type="checkbox" id="SortDesc" name="SortDesc" value="true" class="form-check-input" @(filter.SortDesc ? "checked" : "") />
+                    <input type="hidden" name="SortDesc" value="false" />
                     <label class="form-check-label small" for="SortDesc">Desc</label>
                 </div>
             </div>

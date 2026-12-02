@@ -116,3 +116,22 @@ cookie jars. Anti-forgery tokens extracted from the actual login/Match forms.
 | H7 | owner1 GET /Account/Logout (POST-only action) | GET | 405 | Method Not Allowed (action is POST-only) | Passed (HTTP-level) |
 | H8 | owner1 POST /Account/Logout with anti-forgery token (from rendered logout form) | POST | 302 | Location: / (Home); auth cookie cleared (Set-Cookie expires 1970) | Passed (HTTP-level) |
 | H9 | owner1 GET /InfluencerMatch/Match after logout (same cookie jar) | GET | 302 | Location: /Account/Login?ReturnUrl=... (protected page no longer accessible) | Passed (HTTP-level) |
+
+## Sorting Tests (EXECUTED — curl.exe with owner1 cookie jar, real running app, form-style GET)
+
+`SortDesc` checkbox fixed to `id="SortDesc" name="SortDesc" value="true"` + hidden `SortDesc=false`.
+Names read from the rendered `<h5 class="card-title">` order. Seed data: inf1=50k-100k/$500,
+inf2=100k-500k/$1000, inf3=10k-50k/$200.
+
+| # | Request (query string) | Real order returned | Expected | Status |
+|---|------------------------|---------------------|----------|--------|
+| S1 | `SortBy=audience` (no SortDesc) | inf3, inf1, inf2 | inf3, inf1, inf2 (asc) | Passed (HTTP-level) |
+| S2 | `SortBy=audience&SortDesc=true` | inf2, inf1, inf3 | inf2, inf1, inf3 (desc) | Passed (HTTP-level) |
+| S3 | `SortBy=audience&SortDesc=on` (legacy browser value) | inf3, inf1, inf2 | asc ("on" can't bind to bool → false) | Passed (HTTP-level) |
+| S4 | `SortBy=budget` (no SortDesc) | inf3, inf1, inf2 | inf3, inf1, inf2 (asc) | Passed (HTTP-level) |
+| S5 | `SortBy=budget&SortDesc=true` | inf2, inf1, inf3 | inf2, inf1, inf3 (desc) | Passed (HTTP-level) |
+| S6 | `SortBy=name` (no SortDesc) | inf1, inf3, inf2 | One, Three, Two (asc) | Passed (HTTP-level) |
+| S7 | `SortBy=name&SortDesc=true` | inf2, inf3, inf1 | Two, Three, One (desc) | Passed (HTTP-level) |
+| S8 | `SortBy=audience&SortDesc=true&SortDesc=false` (checked form: checkbox+hidden) | inf2, inf1, inf3 | desc (first value "true" wins) | Passed (HTTP-level) |
+| S9 | `SortBy=audience&SortDesc=false` (unchecked form: hidden only) | inf3, inf1, inf2 | asc | Passed (HTTP-level) |
+| S10 | Pagination links keep sort+Desc state (10 temp profiles added to force 2 pages, then deleted) | page-1 & page-2 hrefs all `SortBy=audience&SortDesc=True`; page 2 continued descending | state preserved | Passed (HTTP-level) |
