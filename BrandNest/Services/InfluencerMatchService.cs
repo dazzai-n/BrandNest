@@ -32,6 +32,7 @@ public class InfluencerMatchService : IInfluencerMatchService
 
     public async Task<PagedResult<InfluencerCardViewModel>> SearchAsync(InfluencerFilterViewModel filter, int page = 1, int pageSize = 12)
     {
+        // Step 1: apply only DB-translatable filters (no custom parser calls in SQL).
         var query = _context.InfluencerProfiles
             .Include(p => p.User)
             .Where(p => p.IsAvailable && p.User != null);
@@ -59,17 +60,7 @@ public class InfluencerMatchService : IInfluencerMatchService
             query = query.Where(p => p.Location != null && p.Location.Contains(filter.Location));
         }
 
-        // Audience size filter (min/max based on string ranges like "10k-50k")
-        if (filter.MinAudienceSize.HasValue)
-        {
-            query = query.Where(p => ParseAudienceMin(p.AudienceSize) >= filter.MinAudienceSize.Value);
-        }
-        if (filter.MaxAudienceSize.HasValue)
-        {
-            query = query.Where(p => ParseAudienceMax(p.AudienceSize) <= filter.MaxAudienceSize.Value);
-        }
-
-        // Budget range filter
+        // Budget range filter (DB-translatable: numeric columns)
         if (filter.MinBudget.HasValue)
         {
             query = query.Where(p => p.BudgetMax >= filter.MinBudget.Value);
@@ -79,18 +70,42 @@ public class InfluencerMatchService : IInfluencerMatchService
             query = query.Where(p => p.BudgetMin <= filter.MaxBudget.Value);
         }
 
-        // Sorting
-        query = filter.SortBy?.ToLower() switch
+        // Step 2: materialize the DB-filtered rows, then do the audience filter,
+        // audience sort and pagination in memory. The audience size is stored as a
+        // human string ("50k-100k"), so ParseAudienceMin/Max cannot run in SQL;
+        // doing it after ToListAsync avoids the EF translation failure.
+        var rows = await query.ToListAsync();
+
+        // Audience size filter (in memory, using the robust parser).
+        if (filter.MinAudienceSize.HasValue)
         {
-            "audience" => filter.SortDesc ? query.OrderByDescending(p => ParseAudienceMin(p.AudienceSize)) : query.OrderBy(p => ParseAudienceMin(p.AudienceSize)),
-            "budget" => filter.SortDesc ? query.OrderByDescending(p => p.BudgetMin) : query.OrderBy(p => p.BudgetMin),
-            "name" => filter.SortDesc ? query.OrderByDescending(p => p.User!.Name) : query.OrderBy(p => p.User!.Name),
-            _ => query.OrderByDescending(p => p.Id) // Default: newest first
+            rows = rows.Where(p => ParseAudienceMin(p.AudienceSize) >= filter.MinAudienceSize.Value).ToList();
+        }
+        if (filter.MaxAudienceSize.HasValue)
+        {
+            rows = rows.Where(p => ParseAudienceMax(p.AudienceSize) <= filter.MaxAudienceSize.Value).ToList();
+        }
+
+        // totalCount is computed AFTER the audience filter so pagination is correct.
+        var totalCount = rows.Count;
+
+        // Sorting (audience sort must use the parser, so it is done in memory too).
+        IEnumerable<InfluencerProfile> ordered = filter.SortBy?.ToLower() switch
+        {
+            "audience" => filter.SortDesc
+                ? rows.OrderByDescending(p => ParseAudienceMin(p.AudienceSize))
+                : rows.OrderBy(p => ParseAudienceMin(p.AudienceSize)),
+            "budget" => filter.SortDesc
+                ? rows.OrderByDescending(p => p.BudgetMin ?? 0m)
+                : rows.OrderBy(p => p.BudgetMin ?? 0m),
+            "name" => filter.SortDesc
+                ? rows.OrderByDescending(p => p.User!.Name)
+                : rows.OrderBy(p => p.User!.Name),
+            _ => rows.OrderByDescending(p => p.Id) // Default: newest first
         };
 
-        var totalCount = await query.CountAsync();
-
-        var items = await query
+        // Pagination (in memory).
+        var items = ordered
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(p => new InfluencerCardViewModel
@@ -105,7 +120,7 @@ public class InfluencerMatchService : IInfluencerMatchService
                 Bio = p.Bio,
                 ProfileImageUrl = null // Placeholder for future avatar support
             })
-            .ToListAsync();
+            .ToList();
 
         return new PagedResult<InfluencerCardViewModel>
         {
