@@ -25,6 +25,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<CollaborationActivity> CollaborationActivities { get; set; }
     public DbSet<VerificationRequest> VerificationRequests { get; set; }
     public DbSet<VerificationEvent> VerificationEvents { get; set; }
+    public DbSet<Complaint> Complaints { get; set; }
+    public DbSet<ComplaintEvent> ComplaintEvents { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -171,6 +173,45 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         });
 
         modelBuilder.Entity<VerificationEvent>(b =>
+        {
+            b.HasOne(x => x.Actor)
+             .WithMany()
+             .HasForeignKey(x => x.ActorUserId)
+             .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // R20: complaints and their append-only history.
+        // Restrict deletes everywhere so the audit trail is never cascade-deleted.
+        modelBuilder.Entity<Complaint>(b =>
+        {
+            b.HasOne(x => x.Brand)
+             .WithMany()
+             .HasForeignKey(x => x.TargetId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            b.HasOne(x => x.Reporter)
+             .WithMany()
+             .HasForeignKey(x => x.ReporterUserId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            b.HasOne(x => x.HandledByUser)
+             .WithMany()
+             .HasForeignKey(x => x.HandledByUserId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            b.HasMany(x => x.Events)
+             .WithOne(x => x.Complaint)
+             .HasForeignKey(x => x.ComplaintId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            // Queue/lookup indexes (int/short keys only, so no MySQL key-length issue).
+            b.HasIndex(x => x.TargetId);
+            b.HasIndex(x => x.Status);
+
+            b.Property(x => x.ConcurrencyToken).IsConcurrencyToken();
+        });
+
+        modelBuilder.Entity<ComplaintEvent>(b =>
         {
             b.HasOne(x => x.Actor)
              .WithMany()
