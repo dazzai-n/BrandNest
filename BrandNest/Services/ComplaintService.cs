@@ -143,8 +143,14 @@ public class ComplaintService : IComplaintService
         {
             if (complaint.Brand != null)
             {
+                var actionText = actionTaken switch
+                {
+                    ComplaintAction.BrandOwnerWarned => "The brand owner was warned.",
+                    ComplaintAction.BrandVerificationRevoked => "Verification was revoked.",
+                    _ => "Action was taken."
+                };
                 await _notifications.CreateAsync(complaint.Brand.OwnerId,
-                    $"A complaint about your brand '{complaint.Brand.Name}' has been resolved with action: {actionTaken}.");
+                    $"A complaint about your brand '{complaint.Brand.Name}' has been resolved. {actionText}");
             }
         }
 
