@@ -133,7 +133,9 @@ public class VerificationController : Controller
         if (userId == null) return Challenge();
 
         var items = await _verificationService.GetMineAsync(userId, status);
+        var availableBrands = await _verificationService.GetAvailableBrandsAsync(userId);
         ViewData["StatusFilter"] = status;
+        ViewData["AvailableBrandsCount"] = availableBrands.Count;
         return View(items);
     }
 

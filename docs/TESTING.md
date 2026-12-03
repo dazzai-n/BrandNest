@@ -343,6 +343,16 @@ Seed state used: request 1 = GadgetHub (Pending, owner2), request 2 = Urban Thre
 | V8 | Non-http link | 200; "Invalid link (must be http or https)..." | Passed |
 | V9 | 6 links | 200; "At most 5 links are allowed." | Passed |
 
+### Mine page UI (script test_mine.ps1 / test_mine2.ps1)
+| # | Case | Real result | Status |
+|---|------|-------------|--------|
+| U1 | owner1 (all brands verified) sees explanatory note | `<span class="text-muted small">All your brands are verified or already have an open request.</span>` | Passed |
+| U2 | owner2 (Rejected request, GadgetHub unverified & no open) sees "New verification request" button | `<a class="btn btn-primary" href="/Verification/Submit">New verification request</a>` | Passed |
+| U3 | owner2 (after submitting, open request exists) sees explanatory note | `<span class="text-muted small">All your brands are verified or already have an open request.</span>` | Passed |
+| U4 | owner2 (NeedsMoreInfo request) sees "Resubmit" button in list row | `<a class="btn btn-sm btn-outline-success me-2" href="/Verification/Resubmit/5">Resubmit</a>` | Passed |
+| U5 | Admin Queue has status filter dropdown | `<label class="form-label" for="status">Filter by status</label>` | Passed |
+| U6 | Admin Queue has "Review" links for each request | `<a class="btn btn-sm btn-outline-primary" href="/Verification/Details/5">Review</a>` | Passed |
+
 ### Notes / caveats
 - No unit-test project exists in the repo (single-project solution); all R19 tests are external curl scripts kept outside the repo.
 - The Submit view's validation summary was moved outside the "no available brands" branch so service-level errors (open-exists / not-owned / already-verified) are displayed on crafted POSTs (commit with the R19 docs).
