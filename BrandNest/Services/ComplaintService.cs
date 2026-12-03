@@ -103,6 +103,12 @@ public class ComplaintService : IComplaintService
 
         if (string.IsNullOrWhiteSpace(note)) return IComplaintService.ComplaintActionResult.Fail("A note is required when resolving.");
 
+        // BrandVerificationRevoked is only valid for verified brands
+        if (actionTaken == ComplaintAction.BrandVerificationRevoked && complaint.Brand != null && !complaint.Brand.IsVerified)
+        {
+            return IComplaintService.ComplaintActionResult.Fail("This brand is not verified; verification cannot be revoked.");
+        }
+
         complaint.Status = ComplaintStatus.Resolved;
         complaint.ActionTaken = actionTaken;
         complaint.AdminNote = note;
