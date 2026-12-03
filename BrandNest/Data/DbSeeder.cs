@@ -149,6 +149,14 @@ public static class DbSeeder
             var collaborationService = scope.ServiceProvider.GetRequiredService<Services.ICollaborationService>();
             await collaborationService.BackfillAsync();
 
+            // R19: idempotent demo verification requests (never overwrite existing rows).
+            // GadgetHub (not verified, owner2): one Pending request with its Submitted event.
+            await SeedVerificationAsync(context, gadgetHub!.Id, "GadgetHub LLC",
+                VerificationStatus.Pending, brandOwner2.Id, null, DateTime.UtcNow);
+            // Urban Threads (already verified, owner1): an Approved request with full history.
+            await SeedVerificationAsync(context, urbanThreads!.Id, "Urban Threads Inc",
+                VerificationStatus.Approved, brandOwner1.Id, admin.Id, DateTime.UtcNow);
+
             logger.LogInformation("Database seeding completed.");
         }
         catch (Exception ex)
@@ -268,6 +276,57 @@ public static class DbSeeder
                 CreatedAt = now
             });
         }
+    }
+
+    /// <summary>R19: idempotently seed one verification request (with its history) for a brand.</summary>
+    private static async Task SeedVerificationAsync(
+        AppDbContext context, int brandId, string businessName,
+        VerificationStatus status, string submitterUserId, string? reviewerUserId, DateTime now)
+    {
+        var exists = await context.VerificationRequests
+            .AnyAsync(r => r.BrandId == brandId && r.BusinessName == businessName);
+        if (exists) return;
+
+        var request = new VerificationRequest
+        {
+            BrandId = brandId,
+            SubmittedByUserId = submitterUserId,
+            BusinessName = businessName,
+            DocumentsDescription = "Business registration and tax documents provided for review.",
+            Status = status,
+            SubmittedAt = now,
+            UpdatedAt = now,
+            ConcurrencyToken = Guid.NewGuid()
+        };
+        if (status == VerificationStatus.Approved)
+        {
+            request.ReviewedByUserId = reviewerUserId;
+            request.ReviewedAt = now;
+        }
+        context.VerificationRequests.Add(request);
+
+        // Submitted event (always).
+        context.VerificationEvents.Add(new VerificationEvent
+        {
+            Request = request,
+            ActorUserId = submitterUserId,
+            EventType = VerificationEventType.Submitted,
+            CreatedAt = now
+        });
+
+        // Approved event (only for the approved demo request).
+        if (status == VerificationStatus.Approved)
+        {
+            context.VerificationEvents.Add(new VerificationEvent
+            {
+                Request = request,
+                ActorUserId = reviewerUserId!,
+                EventType = VerificationEventType.Approved,
+                CreatedAt = now
+            });
+        }
+
+        await context.SaveChangesAsync();
     }
 
     private static async Task<ApplicationUser> EnsureUserAsync(

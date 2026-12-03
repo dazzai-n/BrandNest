@@ -1,0 +1,36 @@
+@model BrandNest.ViewModels.VerificationResubmitViewModel
+@{
+    ViewData["Title"] = "Resubmit Verification";
+    ViewData["ActivePage"] = "Verification";
+}
+
+<h1 class="mb-4">Resubmit Verification</h1>
+
+<div class="card">
+    <div class="card-body">
+        <p class="text-muted">Business: <strong>@ViewData["BusinessName"]</strong></p>
+        <form method="post" asp-action="Resubmit">
+            <div asp-validation-summary="All" class="text-danger mb-3"></div>
+            <input type="hidden" asp-for="RequestId" />
+            <input type="hidden" asp-for="ConcurrencyToken" />
+
+            <div class="mb-3">
+                <label class="form-label" for="DocumentsDescription">Documents Description</label>
+                <textarea id="DocumentsDescription" asp-for="DocumentsDescription" class="form-control" rows="3" minlength="20" maxlength="2000" required></textarea>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label" for="DocumentLinks">Document Links <span class="text-muted small">(optional)</span></label>
+                <textarea id="DocumentLinks" asp-for="DocumentLinks" class="form-control" rows="3" maxlength="1000"></textarea>
+                <div class="form-text">Up to 5 links, one per line. Each must be an http or https URL.</div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Resubmit</button>
+            <a asp-action="Details" asp-route-id="@Model.RequestId" class="btn btn-outline-secondary">Back</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

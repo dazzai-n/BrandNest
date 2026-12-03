@@ -1,0 +1,172 @@
+@model BrandNest.ViewModels.VerificationDetailsViewModel
+@{
+    ViewData["Title"] = $"Verification: {Model.BrandName}";
+    ViewData["ActivePage"] = "Verification";
+    var badgeClass = Model.Status switch
+    {
+        BrandNest.Models.VerificationStatus.Pending => "bg-warning text-dark",
+        BrandNest.Models.VerificationStatus.NeedsMoreInfo => "bg-info text-dark",
+        BrandNest.Models.VerificationStatus.Approved => "bg-success",
+        BrandNest.Models.VerificationStatus.Rejected => "bg-danger",
+        _ => "bg-light text-dark"
+    };
+    var links = (Model.DocumentLinks ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+    var reviewedText = Model.ReviewedAt.HasValue ? Model.ReviewedAt.Value.ToString("yyyy-MM-dd HH:mm") : null;
+}
+
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="@(Model.IsAdmin ? "Queue" : "Mine")">@(Model.IsAdmin ? "Verification Queue" : "My Verifications")</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.BrandName</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h3 class="mb-1">@Model.BrandName</h3>
+                        <span class="badge @badgeClass fs-6">@Model.StatusText</span>
+                    </div>
+                    <div class="text-end small text-muted">
+                        Submitted @Model.SubmittedAt.ToString("yyyy-MM-dd HH:mm")
+                        @if (Model.ReviewedAt.HasValue)
+                        {
+                            <text><br />Reviewed @reviewedText</text>
+                        }
+                    </div>
+                </div>
+
+                <hr />
+                <dl class="row mb-0">
+                    <dt class="col-sm-3">Business Name</dt>
+                    <dd class="col-sm-9">@Model.BusinessName</dd>
+                    @if (!string.IsNullOrWhiteSpace(Model.RegistrationNumber))
+                    {
+                        <dt class="col-sm-3">Registration No.</dt>
+                        <dd class="col-sm-9">@Model.RegistrationNumber</dd>
+                    }
+                    <dt class="col-sm-3">Documents</dt>
+                    <dd class="col-sm-9">@Model.DocumentsDescription</dd>
+                    @if (links.Length > 0)
+                    {
+                        <dt class="col-sm-3">Links</dt>
+                        <dd class="col-sm-9">
+                            <ul class="mb-0">
+                                @foreach (var link in links)
+                                {
+                                    <li><a href="@link.Trim()" target="_blank" rel="noopener noreferrer">@link.Trim()</a></li>
+                                }
+                            </ul>
+                        </dd>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.AdminNote))
+                    {
+                        <dt class="col-sm-3">Admin Note</dt>
+                        <dd class="col-sm-9">@Model.AdminNote</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h5 class="mb-0">History</h5></div>
+            <div class="card-body">
+                @if (Model.Events.Count == 0)
+                {
+                    <p class="text-muted mb-0">No history yet.</p>
+                }
+                else
+                {
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var e in Model.Events)
+                        {
+                            <li class="mb-3 border-left ps-3">
+                                <div class="d-flex justify-content-between">
+                                    <strong>@e.EventTypeText</strong>
+                                    <span class="small text-muted">@e.CreatedAt.ToString("yyyy-MM-dd HH:mm")</span>
+                                </div>
+                                <div class="small text-muted mb-1">@e.ActorName</div>
+                                @if (!string.IsNullOrWhiteSpace(e.Note))
+                                {
+                                    <div>@e.Note</div>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        @if (Model.CanResubmit)
+        {
+            <div class="card mb-3">
+                <div class="card-body text-center">
+                    <p class="mb-2">More information was requested.</p>
+                    <a asp-action="Resubmit" asp-route-id="@Model.Id" class="btn btn-primary w-100">Resubmit</a>
+                </div>
+            </div>
+        }
+
+        @if (Model.CanApprove || Model.CanReject || Model.CanRequestInfo)
+        {
+            <div class="card mb-3">
+                <div class="card-header"><h5 class="mb-0">Review</h5></div>
+                <div class="card-body">
+                    @if (Model.CanApprove)
+                    {
+                        <form method="post" asp-action="Approve" asp-route-id="@Model.Id" class="mb-2">
+                            <input type="hidden" name="ConcurrencyToken" value="@Model.ConcurrencyToken" />
+                            <button type="submit" class="btn btn-success w-100">Approve (Verify Brand)</button>
+                        </form>
+                    }
+                    @if (Model.CanRequestInfo)
+                    {
+                        <form method="post" asp-action="RequestInfo" class="mb-2">
+                            <input type="hidden" name="RequestId" value="@Model.Id" />
+                            <input type="hidden" name="ConcurrencyToken" value="@Model.ConcurrencyToken" />
+                            <div class="mb-2">
+                                <label class="form-label small" for="Note">Request more information</label>
+                                <textarea id="Note" name="Note" class="form-control" rows="2" maxlength="1000" required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-outline-info w-100">Request More Info</button>
+                        </form>
+                    }
+                    @if (Model.CanReject)
+                    {
+                        <form method="post" asp-action="Reject">
+                            <input type="hidden" name="RequestId" value="@Model.Id" />
+                            <input type="hidden" name="ConcurrencyToken" value="@Model.ConcurrencyToken" />
+                            <div class="mb-2">
+                                <label class="form-label small" for="Reason">Reject</label>
+                                <textarea id="Reason" name="Reason" class="form-control" rows="2" maxlength="1000" required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-outline-danger w-100">Reject</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="card mb-3">
+                <div class="card-body text-center text-muted">
+                    This request is @Model.StatusText.ToLower(). No further actions are available.
+                </div>
+            </div>
+        }
+
+        <div class="card">
+            <div class="card-header"><h5 class="mb-0">Status Rules</h5></div>
+            <div class="card-body small">
+                <p class="mb-1"><strong>Pending</strong> &mdash; admin may approve, reject, or request more info.</p>
+                <p class="mb-1"><strong>NeedsMoreInfo</strong> &mdash; owner may resubmit (returns to Pending).</p>
+                <p class="mb-0 text-muted">Approved and Rejected are final for that request. Approval verifies the brand.</p>
+            </div>
+        </div>
+    </div>
+</div>

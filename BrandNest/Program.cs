@@ -43,6 +43,7 @@ builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IInfluencerMatchService, InfluencerMatchService>();
 builder.Services.AddScoped<IProposalService, ProposalService>();
 builder.Services.AddScoped<ICollaborationService, CollaborationService>();
+builder.Services.AddScoped<IVerificationService, VerificationService>();
 
 var app = builder.Build();
 

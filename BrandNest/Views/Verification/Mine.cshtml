@@ -1,0 +1,97 @@
+@model List<BrandNest.ViewModels.VerificationListItemViewModel>
+@using BrandNest.Models
+@{
+    ViewData["Title"] = "My Verifications";
+    ViewData["ActivePage"] = "Verification";
+    var statusFilter = ViewData["StatusFilter"] as VerificationStatus?;
+    var availableBrandsCount = ViewData["AvailableBrandsCount"] as int? ?? 0;
+}
+
+<h1 class="mb-4 d-flex justify-content-between align-items-center">
+    My Verifications
+    @if (availableBrandsCount > 0)
+    {
+        <a asp-action="Submit" class="btn btn-primary">New verification request</a>
+    }
+    else
+    {
+        <span class="text-muted small">All your brands are verified or already have an open request.</span>
+    }
+</h1>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" asp-action="Mine" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label" for="status">Filter by status</label>
+                <select name="status" id="status" class="form-select">
+                    <option value="">All statuses</option>
+                    @foreach (var s in Enum.GetValues<VerificationStatus>())
+                    {
+                        <option value="@s" selected="@(statusFilter == s)">@s</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary">Apply</button>
+                <a asp-action="Mine" class="btn btn-outline-secondary">Clear</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="text-center py-5">
+        <div class="text-muted mb-3">📭</div>
+        <h4>No verification requests</h4>
+        <p class="text-muted">
+            @if (availableBrandsCount > 0)
+            {
+                <text><a asp-action="Submit">Submit a brand for verification</a>.</text>
+            }
+            else
+            {
+                <text>All your brands are verified or already have an open request.</text>
+            }
+        </p>
+    </div>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var r in Model)
+        {
+            var badgeClass = r.Status switch
+            {
+                VerificationStatus.Pending => "bg-warning text-dark",
+                VerificationStatus.NeedsMoreInfo => "bg-info text-dark",
+                VerificationStatus.Approved => "bg-success",
+                VerificationStatus.Rejected => "bg-danger",
+                _ => "bg-light text-dark"
+            };
+            <div class="list-group-item">
+                <div class="d-flex w-100 justify-content-between">
+                    <div>
+                        <h5 class="mb-1">@r.BrandName <span class="badge @badgeClass">@r.StatusText</span></h5>
+                        <p class="mb-1 small text-muted">Business: @r.BusinessName</p>
+                        <p class="mb-0 small text-muted">
+                            Submitted @r.SubmittedAt.ToString("yyyy-MM-dd HH:mm")
+                            @if (r.ReviewedAt.HasValue)
+                            {
+                                <text> &middot; Reviewed @r.ReviewedAt.Value.ToString("yyyy-MM-dd HH:mm")</text>
+                            }
+                        </p>
+                    </div>
+                    <div class="text-end">
+                        @if (r.Status == VerificationStatus.NeedsMoreInfo)
+                        {
+                            <a asp-action="Resubmit" asp-route-id="@r.Id" class="btn btn-sm btn-outline-success me-2">Resubmit</a>
+                        }
+                        <a asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-outline-primary">View</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

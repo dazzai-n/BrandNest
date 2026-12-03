@@ -23,6 +23,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Collaboration> Collaborations { get; set; }
     public DbSet<Deliverable> Deliverables { get; set; }
     public DbSet<CollaborationActivity> CollaborationActivities { get; set; }
+    public DbSet<VerificationRequest> VerificationRequests { get; set; }
+    public DbSet<VerificationEvent> VerificationEvents { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -134,6 +136,45 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
             b.HasOne(x => x.User)
              .WithMany()
              .HasForeignKey(x => x.UserId)
+             .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // R19: brand verification requests and their append-only history.
+        // Restrict deletes everywhere so the audit trail is never cascade-deleted.
+        modelBuilder.Entity<VerificationRequest>(b =>
+        {
+            b.HasOne(x => x.Brand)
+             .WithMany()
+             .HasForeignKey(x => x.BrandId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            b.HasOne(x => x.SubmittedByUser)
+             .WithMany()
+             .HasForeignKey(x => x.SubmittedByUserId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            b.HasOne(x => x.ReviewedByUser)
+             .WithMany()
+             .HasForeignKey(x => x.ReviewedByUserId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            b.HasMany(x => x.Events)
+             .WithOne(x => x.Request)
+             .HasForeignKey(x => x.RequestId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            // Queue/lookup indexes (int/short keys only, so no MySQL key-length issue).
+            b.HasIndex(x => x.BrandId);
+            b.HasIndex(x => x.Status);
+
+            b.Property(x => x.ConcurrencyToken).IsConcurrencyToken();
+        });
+
+        modelBuilder.Entity<VerificationEvent>(b =>
+        {
+            b.HasOne(x => x.Actor)
+             .WithMany()
+             .HasForeignKey(x => x.ActorUserId)
              .OnDelete(DeleteBehavior.Restrict);
         });
     }

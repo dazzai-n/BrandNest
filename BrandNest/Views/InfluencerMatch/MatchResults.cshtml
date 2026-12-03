@@ -6,7 +6,7 @@
     var brand = ViewData["SelectedBrand"] as BrandNest.Models.Brand;
 }
 
-<h1 class="mb-4">Match Results for @brand?.Name</h1>
+<h1 class="mb-4">Match Results for @brand?.Name <partial name="_VerifiedBadge" model="@(brand?.IsVerified ?? false)" /></h1>
 
 <nav aria-label="breadcrumb" class="mb-3">
     <ol class="breadcrumb">

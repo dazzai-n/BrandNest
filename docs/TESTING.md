@@ -296,3 +296,64 @@ were SELECTed first, then deleted; seeded proposals (1, 2, 5) and collaborations
 - The failed-Approve redirect fix is now verified end-to-end (case 1c redirects to the tracker page, not /0).
 - AddDeliverable success at ContentSubmitted and UnderReview is now exercised (cases 3a/3b); no deadlock.
 - Notification text per action is now asserted from the Notifications table (case 2).
+## R19 Brand Verification (EXECUTED — real HTTP, per-user cookie jars, anti-forgery tokens scraped per page; DB read back after each POST)
+
+Seed state used: request 1 = GadgetHub (Pending, owner2), request 2 = Urban Threads (Approved, owner1, reviewer admin); GadgetHub unverified, Urban Threads verified. Test-created request A (GadgetHub) was deleted and seed rows restored after the run.
+
+### Lifecycle & rules (script r19A.ps1)
+| # | Case | Real result | Status |
+|---|------|-------------|--------|
+| A | Submit while an open request exists | 200; "An open verification request already exists for this brand."; no new row | Passed |
+| B | Admin rejects seed #1 (reason) | 302 -> Details/1; Status 3; Rejected event appended; owner notified | Passed |
+| C | Invalid submits (empty name / short desc / js link / 6 links) | 200; each refused with its message; request count unchanged | Passed |
+| D | Valid submit with `<script>` in description | 302 -> Details/3; request A = Pending; admin notified | Passed |
+| E | Submit an already-verified brand | 200; "This brand is already verified." | Passed |
+| F | Submit a brand the user does not own | 200; "You do not own this brand." | Passed |
+| G | Request info without note / with note | no note -> stays Pending; with note -> NeedsMoreInfo(1); owner notified | Passed |
+| H | Resubmit a NeedsMoreInfo request | 302 -> Details; Status back to Pending(0); admin notified | Passed |
+| I | Resubmit while Pending | GET 302; POST 400/redirect refused; Status unchanged | Passed |
+| J | Reject without reason | stays Pending(0); "A reason is required when rejecting." | Passed |
+| K | Approve with a stale token | refused ("Please refresh and try again."); Status unchanged | Passed |
+| L | Approve with a valid token | 302 -> Details; Status 2; GadgetHub IsVerified=1; owner notified | Passed |
+| M | RequestInfo / Reject / Resubmit after approval | all refused; Status stays 2 | Passed |
+| R | History order on request A | 0 Submitted, 2 MoreInfo, 1 Resubmitted, 3 Approved (append-only) | Passed |
+
+### Badge, encoding, access, navbar (script r19B2.ps1)
+| # | Case | Real result | Status |
+|---|------|-------------|--------|
+| N1 | Verified badge on Find Brands (inf2, Tech) | GadgetHub listed with the "Verified" badge | Passed |
+| N2 | Verified badge on Match Results (owner2, GadgetHub) | header shows the "Verified" badge | Passed |
+| N3 | HTML-encoding of `<script>` in description/note | raw `<script>` absent; `&lt;script&gt;` present; `rel="noopener noreferrer"` on links | Passed |
+| N4 | Notifications | admin: "New verification request: GadgetHub." / "Verification request resubmitted: GadgetHub."; owner: "More information was requested..." / "Your verification request was approved." | Passed |
+| N5 | Non-admin (owner2/inf2/member) Approve/Reject/RequestInfo | 302 -> AccessDenied | Passed |
+| N6 | owner1 Details/A (not owner) / member / inf2 / anon | 404 / AccessDenied / AccessDenied / Login | Passed |
+| N7 | Navbar per role | BrandOwner -> "Verification"; Admin -> "Verification Queue"; Member -> none | Passed |
+| N8 | Logout | 302 -> / | Passed |
+
+### Validation messages (script r19C.ps1)
+| # | Case | Real result | Status |
+|---|------|-------------|--------|
+| V1 | Open request exists | 200; "...already exists..." | Passed |
+| V2 | Reject without reason | 200; "A reason is required when rejecting."; stays Pending | Passed |
+| V3 | Request info without note | 200; note required message; stays Pending | Passed |
+| V4 | Already-verified brand | 200; "This brand is already verified." | Passed |
+| V5 | Brand not owned | 200; "You do not own this brand." | Passed |
+| V6 | Empty business name | 200; "The BusinessName field is required." | Passed |
+| V7 | Description < 20 chars | 200; "...at least 20 characters." | Passed |
+| V8 | Non-http link | 200; "Invalid link (must be http or https)..." | Passed |
+| V9 | 6 links | 200; "At most 5 links are allowed." | Passed |
+
+### Mine page UI (script test_mine.ps1 / test_mine2.ps1)
+| # | Case | Real result | Status |
+|---|------|-------------|--------|
+| U1 | owner1 (all brands verified) sees explanatory note | `<span class="text-muted small">All your brands are verified or already have an open request.</span>` | Passed |
+| U2 | owner2 (Rejected request, GadgetHub unverified & no open) sees "New verification request" button | `<a class="btn btn-primary" href="/Verification/Submit">New verification request</a>` | Passed |
+| U3 | owner2 (after submitting, open request exists) sees explanatory note | `<span class="text-muted small">All your brands are verified or already have an open request.</span>` | Passed |
+| U4 | owner2 (NeedsMoreInfo request) sees "Resubmit" button in list row | `<a class="btn btn-sm btn-outline-success me-2" href="/Verification/Resubmit/5">Resubmit</a>` | Passed |
+| U5 | Admin Queue has status filter dropdown | `<label class="form-label" for="status">Filter by status</label>` | Passed |
+| U6 | Admin Queue has "Review" links for each request | `<a class="btn btn-sm btn-outline-primary" href="/Verification/Details/5">Review</a>` | Passed |
+
+### Notes / caveats
+- No unit-test project exists in the repo (single-project solution); all R19 tests are external curl scripts kept outside the repo.
+- The Submit view's validation summary was moved outside the "no available brands" branch so service-level errors (open-exists / not-owned / already-verified) are displayed on crafted POSTs (commit with the R19 docs).
+- After the run the DB was restored to the seed state: requests 1 (Pending) & 2 (Approved); events 1,2,3; GadgetHub IsVerified=0, Urban Threads IsVerified=1; test notifications removed.
