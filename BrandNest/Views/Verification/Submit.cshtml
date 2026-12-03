@@ -1,0 +1,60 @@
+@model BrandNest.ViewModels.VerificationSubmitViewModel
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Submit Verification";
+    ViewData["ActivePage"] = "Verification";
+}
+
+<h1 class="mb-4">Request Brand Verification</h1>
+
+<div class="card">
+    <div class="card-body">
+        @if (Model.AvailableBrands.Count == 0)
+        {
+            <div class="text-center py-4">
+                <p class="text-muted">You have no brands that can be submitted for verification right now.</p>
+                <p class="text-muted small">A brand can be submitted only if it is not already verified and has no open request.</p>
+            </div>
+        }
+        else
+        {
+            <form method="post" asp-action="Submit">
+                <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="BrandId">Brand</label>
+                    <select id="BrandId" name="BrandId" class="form-select" asp-items="@(new SelectList(Model.AvailableBrands, "Id", "Name"))" required></select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="BusinessName">Business Name</label>
+                    <input id="BusinessName" name="BusinessName" class="form-control" maxlength="200" required />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="RegistrationNumber">Registration Number <span class="text-muted small">(optional)</span></label>
+                    <input id="RegistrationNumber" name="RegistrationNumber" class="form-control" maxlength="100" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="DocumentsDescription">Documents Description</label>
+                    <textarea id="DocumentsDescription" name="DocumentsDescription" class="form-control" rows="3" minlength="20" maxlength="2000" required></textarea>
+                    <div class="form-text">Describe the business documents you are providing (at least 20 characters).</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="DocumentLinks">Document Links <span class="text-muted small">(optional)</span></label>
+                    <textarea id="DocumentLinks" name="DocumentLinks" class="form-control" rows="3" maxlength="1000" placeholder="https://example.com/doc1&#10;https://example.com/doc2"></textarea>
+                    <div class="form-text">Up to 5 links, one per line. Each must be an http or https URL.</div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Submit Request</button>
+                <a asp-action="Mine" class="btn btn-outline-secondary">My Verifications</a>
+            </form>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

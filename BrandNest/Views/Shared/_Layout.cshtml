@@ -43,6 +43,19 @@
                             <a class="nav-link @(ViewData["ActivePage"] as string == "Collaboration" ? "active" : "")" asp-area="" asp-controller="Collaboration" asp-action="Mine">Collaborations</a>
                         </li>
                     }
+                    @* R19 Verification: separate block so it does not conflict with teammates' navbar edits. *@
+                    @if (User.IsInRole("BrandOwner"))
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link @(ViewData["ActivePage"] as string == "Verification" ? "active" : "")" asp-area="" asp-controller="Verification" asp-action="Mine">Verification</a>
+                        </li>
+                    }
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link @(ViewData["ActivePage"] as string == "Verification" ? "active" : "")" asp-area="" asp-controller="Verification" asp-action="Queue">Verification Queue</a>
+                        </li>
+                    }
                 </ul>
                 <ul class="navbar-nav mb-2 mb-lg-0">
 @if (User.Identity?.IsAuthenticated == true)
