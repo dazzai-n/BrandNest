@@ -102,6 +102,17 @@ The `DbSeeder` runs automatically in Development and creates roles, categories, 
 - **Notifications**: every change notifies the other party via `INotificationService`.
 - **Migration**: `AddCollaborationTracking` creates `Collaborations`, `Deliverables` and `CollaborationActivities`.
 
+### R19: Brand Verification
+- **Submission** (`/Verification/Submit`, BrandOwner): a brand owner submits an unverified brand they own that has no open request. Business name is required; documents description is required (≥ 20 chars); up to 5 document links, each an absolute `http`/`https` URL (one per line). A brand that is already verified, not owned, or has an open request is refused with a clear message.
+- **My Verifications** (`/Verification/Mine`, BrandOwner): lists the owner's requests with status badges and a link to each request's details.
+- **Review queue** (`/Verification/Queue`, Admin): paginated list of requests awaiting review, with a pending count.
+- **Details** (`/Verification/Details/{id}`): owner and admin only (others get 404 / AccessDenied). Shows business info, documents, status, reviewer note and the append-only event history. Only the actions available to the current user are rendered (each a POST form with anti-forgery).
+- **Status flow**: `Pending(0)` → `NeedsMoreInfo(1)` (admin requests more info, note required) → resubmit → `Pending(0)`; or `Pending(0)` → `Approved(2)` (brand becomes verified) / `Rejected(3)` (reason required). `Approved`/`Rejected` are final.
+- **Verified badge**: a `_VerifiedBadge` partial renders a "Verified" badge on the brand owner's Find Brands and Match Results pages for verified brands.
+- **Concurrency**: a `ConcurrencyToken` is rotated on every change; a mismatch returns "Please refresh and try again."
+- **Notifications**: the owner is notified on decisions/info requests; admins are notified on submission/resubmission.
+- **Migration**: `AddBrandVerification` creates `VerificationRequests` and `VerificationEvents` (append-only history).
+
 ## Demo Accounts
 
 | Email | Role | Password |
@@ -120,12 +131,12 @@ All passwords are development-only (`Demo@12345`).
 
 ```
 BrandNest/                          # ASP.NET Core MVC project
-  Controllers/                      # Thin controllers (Account, Home, InfluencerMatch, Proposal, Collaboration)
+  Controllers/                      # Thin controllers (Account, Home, InfluencerMatch, Proposal, Collaboration, Verification)
   Data/                             # AppDbContext, DbSeeder, Migrations
-  Models/                           # ApplicationUser, Category, Brand, InfluencerProfile, Notification, UserRole, CollaborationProposal, ProposalNegotiationEntry, ProposalStatus, ProposalEntryType, Collaboration, Deliverable, CollaborationActivity, CollaborationStage, DeliverableStatus
-  Services/                         # INotificationService, NotificationService, IInfluencerMatchService, InfluencerMatchService, IProposalService, ProposalService, ICollaborationService, CollaborationService
-  ViewModels/                       # RegisterViewModel, LoginViewModel, InfluencerFilterViewModel, InfluencerCardViewModel, InfluencerDetailsViewModel, MatchResultViewModel, InfluencerProfileEditViewModel, BrandMatchViewModel, PagedResult, MatchScoreBreakdown, ProposalCreateViewModel, ProposalCounterViewModel, ProposalMessageViewModel, ProposalListItemViewModel, ProposalDetailsViewModel, ProposalEntryViewModel, CollaborationListItemViewModel, CollaborationDetailsViewModel, DeliverableViewModel, ActivityViewModel, SubmitDeliverableViewModel, RequestRevisionViewModel, AddDeliverableViewModel
-  Views/                            # Razor views (Account, Home, Shared, InfluencerMatch, Proposal, Collaboration)
+  Models/                           # ApplicationUser, Category, Brand, InfluencerProfile, Notification, UserRole, CollaborationProposal, ProposalNegotiationEntry, ProposalStatus, ProposalEntryType, Collaboration, Deliverable, CollaborationActivity, CollaborationStage, DeliverableStatus, VerificationRequest, VerificationEvent, VerificationStatus, VerificationEventType
+  Services/                         # INotificationService, NotificationService, IInfluencerMatchService, InfluencerMatchService, IProposalService, ProposalService, ICollaborationService, CollaborationService, IVerificationService, VerificationService
+  ViewModels/                       # RegisterViewModel, LoginViewModel, InfluencerFilterViewModel, InfluencerCardViewModel, InfluencerDetailsViewModel, MatchResultViewModel, InfluencerProfileEditViewModel, BrandMatchViewModel, PagedResult, MatchScoreBreakdown, ProposalCreateViewModel, ProposalCounterViewModel, ProposalMessageViewModel, ProposalListItemViewModel, ProposalDetailsViewModel, ProposalEntryViewModel, CollaborationListItemViewModel, CollaborationDetailsViewModel, DeliverableViewModel, ActivityViewModel, SubmitDeliverableViewModel, RequestRevisionViewModel, AddDeliverableViewModel, VerificationSubmitViewModel, VerificationResubmitViewModel, VerificationListItemViewModel, VerificationDetailsViewModel, VerificationEventViewModel, VerificationRejectViewModel, VerificationRequestInfoViewModel
+  Views/                            # Razor views (Account, Home, Shared, InfluencerMatch, Proposal, Collaboration, Verification)
   wwwroot/                          # Static assets (uploads/)
   appsettings.json                  # Committed config (placeholder connection string)
   appsettings.Development.json      # Local config (real password, git-ignored)

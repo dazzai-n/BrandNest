@@ -7,6 +7,8 @@
 
 <h1 class="mb-4">Request Brand Verification</h1>
 
+<div asp-validation-summary="All" class="text-danger mb-3"></div>
+
 <div class="card">
     <div class="card-body">
         @if (Model.AvailableBrands.Count == 0)
@@ -19,8 +21,6 @@
         else
         {
             <form method="post" asp-action="Submit">
-                <div asp-validation-summary="All" class="text-danger mb-3"></div>
-
                 <div class="mb-3">
                     <label class="form-label" for="BrandId">Brand</label>
                     <select id="BrandId" name="BrandId" class="form-select" asp-items="@(new SelectList(Model.AvailableBrands, "Id", "Name"))" required></select>
