@@ -109,6 +109,7 @@ public class ComplaintService : IComplaintService
             return IComplaintService.ComplaintActionResult.Fail("This brand is not verified; verification cannot be revoked.");
         }
 
+        // All validation passed - now mutate
         complaint.Status = ComplaintStatus.Resolved;
         complaint.ActionTaken = actionTaken;
         complaint.AdminNote = note;
@@ -118,25 +119,32 @@ public class ComplaintService : IComplaintService
         complaint.ConcurrencyToken = Guid.NewGuid();
 
         AddEvent(complaint, adminUserId, ComplaintEventType.Resolved, note);
-        await _context.SaveChangesAsync();
 
-        // Notify reporter
-        await _notifications.CreateAsync(complaint.ReporterUserId, $"Your complaint about {complaint.Brand?.Name} has been resolved ({actionTaken}).");
+        // If revoked, also set Brand.IsVerified = false in the SAME transaction
+        if (actionTaken == ComplaintAction.BrandVerificationRevoked && complaint.Brand != null)
+        {
+            complaint.Brand.IsVerified = false;
+        }
 
-        // If BrandOwnerWarned or BrandVerificationRevoked, notify brand owner (without reporter identity)
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return IComplaintService.ComplaintActionResult.Fail(StaleTokenMessage);
+        }
+
+        // Notifications only after successful save
+        await _notifications.CreateAsync(complaint.ReporterUserId,
+            $"Your complaint about {complaint.Brand?.Name} has been resolved ({actionTaken}).");
+
         if (actionTaken == ComplaintAction.BrandOwnerWarned || actionTaken == ComplaintAction.BrandVerificationRevoked)
         {
             if (complaint.Brand != null)
             {
                 await _notifications.CreateAsync(complaint.Brand.OwnerId,
                     $"A complaint about your brand '{complaint.Brand.Name}' has been resolved with action: {actionTaken}.");
-            }
-
-            // If revoked, set Brand.IsVerified = false in the SAME SaveChanges
-            if (actionTaken == ComplaintAction.BrandVerificationRevoked && complaint.Brand != null)
-            {
-                complaint.Brand.IsVerified = false;
-                await _context.SaveChangesAsync();
             }
         }
 
