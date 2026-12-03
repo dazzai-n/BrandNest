@@ -110,6 +110,15 @@
     </div>
 
     <div class="col-md-4">
+        @if (Model.CollaborationId.HasValue)
+        {
+            <div class="card mb-3">
+                <div class="card-body text-center">
+                    <p class="mb-2">This proposal was accepted.</p>
+                    <a asp-controller="Collaboration" asp-action="Details" asp-route-id="@Model.CollaborationId" class="btn btn-success w-100">View Collaboration</a>
+                </div>
+            </div>
+        }
         @if (Model.CanCounter || Model.CanAccept || Model.CanReject || Model.CanWithdraw || Model.CanMessage)
         {
             <div class="card mb-3">

@@ -80,8 +80,27 @@ The `DbSeeder` runs automatically in Development and creates roles, categories, 
 | Accepted / Rejected / Withdrawn | — (final) | — | — | — | — |
 - **Concurrency**: a `ConcurrencyToken` is rotated on every transition so two users cannot transition the same proposal at once.
 - **Notifications**: every transition notifies the other party via `INotificationService`.
-- **R14 hook**: `OnProposalAcceptedAsync` only sets the status and notifies in R13; R14 will extend it to create the Collaboration and Deliverables.
+- **R14 hook**: `OnProposalAcceptedAsync` creates the Collaboration and its Deliverables (R14); in R13 it only set the status and notified.
 - **Migration**: `AddCollaborationProposal` creates `CollaborationProposals` and `ProposalNegotiationEntries`.
+
+### R14: Collaboration Progress & Campaign Tracking
+- **Auto-creation**: accepting a proposal creates a `Collaboration` (same DB transaction) with `Deliverable`s split from the proposal's ContentDeliverables on new lines, `;` and `,` (trimmed, empty dropped, max 20, truncated to 200). Existing Accepted proposals are backfilled idempotently at startup (activity logged, no notification).
+- **My Collaborations** (`/Collaboration/Mine`): both parties see their collaborations, filterable by stage, with a progress bar (approved ÷ total), deadline and overdue badge.
+- **Tracker** (`/Collaboration/Details/{id}`): stage badge, progress, deliverables (status, submission URL/notes, review feedback) and an activity timeline. Only the actions available to the current user are rendered, each a POST form with anti-forgery.
+- **Stage flow**: `Accepted(0)` → `ContentSubmitted(1)` → `UnderReview(2)` → `Completed(3)`. A requested revision returns the collaboration to `Accepted(0)` so the influencer can resubmit. `Completed` is final.
+
+| Action | Who | When |
+|---|---|---|
+| Submit deliverable (URL + notes) | Influencer | stage ≠ Completed and deliverable Pending/RevisionRequested |
+| Submit for review | Influencer | stage = Accepted and every deliverable Submitted/Approved |
+| Start review | Brand owner | stage = ContentSubmitted |
+| Approve deliverable | Brand owner | stage = UnderReview and deliverable Submitted |
+| Request revision (feedback required) | Brand owner | stage = UnderReview and deliverable Submitted |
+| Complete | Brand owner | stage = UnderReview and every deliverable Approved |
+| Add deliverable | Brand owner | stage ≠ Completed |
+- **Concurrency**: a `ConcurrencyToken` is rotated on every change; a mismatch (or a stale save) returns "Please refresh and try again."
+- **Notifications**: every change notifies the other party via `INotificationService`.
+- **Migration**: `AddCollaborationTracking` creates `Collaborations`, `Deliverables` and `CollaborationActivities`.
 
 ## Demo Accounts
 
@@ -101,12 +120,12 @@ All passwords are development-only (`Demo@12345`).
 
 ```
 BrandNest/                          # ASP.NET Core MVC project
-  Controllers/                      # Thin controllers (Account, Home, InfluencerMatch, Proposal)
+  Controllers/                      # Thin controllers (Account, Home, InfluencerMatch, Proposal, Collaboration)
   Data/                             # AppDbContext, DbSeeder, Migrations
-  Models/                           # ApplicationUser, Category, Brand, InfluencerProfile, Notification, UserRole, CollaborationProposal, ProposalNegotiationEntry, ProposalStatus, ProposalEntryType
-  Services/                         # INotificationService, NotificationService, IInfluencerMatchService, InfluencerMatchService, IProposalService, ProposalService
-  ViewModels/                       # RegisterViewModel, LoginViewModel, InfluencerFilterViewModel, InfluencerCardViewModel, InfluencerDetailsViewModel, MatchResultViewModel, InfluencerProfileEditViewModel, BrandMatchViewModel, PagedResult, MatchScoreBreakdown, ProposalCreateViewModel, ProposalCounterViewModel, ProposalMessageViewModel, ProposalListItemViewModel, ProposalDetailsViewModel, ProposalEntryViewModel
-  Views/                            # Razor views (Account, Home, Shared, InfluencerMatch, Proposal)
+  Models/                           # ApplicationUser, Category, Brand, InfluencerProfile, Notification, UserRole, CollaborationProposal, ProposalNegotiationEntry, ProposalStatus, ProposalEntryType, Collaboration, Deliverable, CollaborationActivity, CollaborationStage, DeliverableStatus
+  Services/                         # INotificationService, NotificationService, IInfluencerMatchService, InfluencerMatchService, IProposalService, ProposalService, ICollaborationService, CollaborationService
+  ViewModels/                       # RegisterViewModel, LoginViewModel, InfluencerFilterViewModel, InfluencerCardViewModel, InfluencerDetailsViewModel, MatchResultViewModel, InfluencerProfileEditViewModel, BrandMatchViewModel, PagedResult, MatchScoreBreakdown, ProposalCreateViewModel, ProposalCounterViewModel, ProposalMessageViewModel, ProposalListItemViewModel, ProposalDetailsViewModel, ProposalEntryViewModel, CollaborationListItemViewModel, CollaborationDetailsViewModel, DeliverableViewModel, ActivityViewModel, SubmitDeliverableViewModel, RequestRevisionViewModel, AddDeliverableViewModel
+  Views/                            # Razor views (Account, Home, Shared, InfluencerMatch, Proposal, Collaboration)
   wwwroot/                          # Static assets (uploads/)
   appsettings.json                  # Committed config (placeholder connection string)
   appsettings.Development.json      # Local config (real password, git-ignored)

@@ -143,6 +143,12 @@ public static class DbSeeder
                 ProposalStatus.Accepted, brandOwner1.Id, influencer3.Id);
 
             await context.SaveChangesAsync();
+
+            // R14: backfill Collaborations for any existing Accepted proposals (idempotent;
+            // adds a "Collaboration started" activity but does not notify anyone).
+            var collaborationService = scope.ServiceProvider.GetRequiredService<Services.ICollaborationService>();
+            await collaborationService.BackfillAsync();
+
             logger.LogInformation("Database seeding completed.");
         }
         catch (Exception ex)

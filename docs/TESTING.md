@@ -208,3 +208,91 @@ Controller is now `[Authorize(Roles = "BrandOwner,Influencer")]`; Create GET/POS
 | R13 | inf1 GET /Proposal/Details/6 (temp proposal, deleted after) | 200 | "Temp Role Test" shown (party) | Passed (HTTP-level) |
 | R14 | owner1 GET /Proposal/Details/6 (temp, deleted after) | 200 | party | Passed (HTTP-level) |
 | R15 | owner2 GET /Proposal/Details/2 (not his) | 404 | Not Found | Passed (HTTP-level) |
+
+## R14 Collaboration Progress & Campaign Tracking Tests (EXECUTED — curl.exe -k, per-user cookie jars, real anti-forgery + real ConcurrencyToken scraped from each page)
+
+A collaboration is created automatically (same transaction) when a proposal is accepted.
+Deliverables are split from the proposal's ContentDeliverables on new lines, `;` and `,`
+(trimmed, empty dropped, max 20, truncated to 200). Stage flow:
+Accepted(0) → ContentSubmitted(1) → UnderReview(2) → Completed(3); a requested revision
+returns the collaboration to Accepted(0). Completed is final. Every action compares the
+page-load ConcurrencyToken; a mismatch returns "Please refresh and try again."
+
+| # | Request | Real Result | Status |
+|---|---------|-------------|--------|
+| C1 | owner1 creates proposal (BrandId=1, inf1) then inf1 Accepts | 302; proposal Status=2 (Accepted); Collaboration created with 3 deliverables "Post A","Post B","Post C" | Passed (HTTP-level) |
+| C2 | inf1 submits all 3 deliverables then SubmitForReview | 302; Stage=1 (ContentSubmitted) | Passed (HTTP-level) |
+| C3 | owner1 StartReview | 302; Stage=2 (UnderReview) | Passed (HTTP-level) |
+| C4 | owner1 approves all 3 deliverables then Complete | 302; all Deliverable Status=2 (Approved); Stage=3 (Completed) | Passed (HTTP-level) |
+| C5 | Activity log after full flow | 10 entries: Collaboration started, 3×Submitted, Submitted for review, Started review, 3×Approved, Completed collaboration | Passed (HTTP-level) |
+| C6 | Revision: owner2→inf3 accept, submit, submit-for-review, owner2 StartReview, RequestRevision | 302; Stage=0 (Accepted); Deliverable Status=3 (RevisionRequested) | Passed (HTTP-level) |
+| C7 | Influencer POST StartReview (not brand owner) | 302; Stage unchanged (0) | Passed (HTTP-level) |
+| C8 | Stale token: POST SubmitDeliverable with zero token | 302; Deliverable Status unchanged (3) | Passed (HTTP-level) |
+| C9 | In-role outsider: owner2 GET /Collaboration/Details/3 (not his) | 404 | Passed (HTTP-level) |
+| C10 | Wrong role: member GET /Collaboration/Details/3 | 302 (AccessDenied/Login) | Passed (HTTP-level) |
+
+Note: all self-created test rows (proposals 7 & 8, collaborations 3 & 4, their
+deliverables/activities/notifications) were deleted after the run; the seeded proposals
+(1, 2, 5) and their collaborations (1, 2) were left untouched.
+
+## R14 Extended Verification (EXECUTED — curl.exe -k, per-user cookie jars, tokens scraped from each page; DB state read back after every POST)
+
+All cases below were actually run against the app on https://localhost:7023. "status" is the
+real deliverable/stage value read back from MySQL after the request.
+
+| # | Case | Real result | Status |
+|---|------|-------------|--------|
+| a | Influencer submits `javascript:`, `data:`, `ftp:`, and a relative URL, then https | first four -> Deliverable Status stays 0 (refused); `https://example.com/ok` -> Status 1 (Submitted) | Passed (HTTP-level) |
+| b | BrandOwner POST SubmitDeliverable | 302; Deliverable Status stays 0 (refused) | Passed (HTTP-level) |
+| c | SubmitForReview while a deliverable is Pending | 302; Stage stays 0 (refused) | Passed (HTTP-level) |
+| d1 | StartReview at Stage 0 (before submission) | 302; Stage stays 0 (refused) | Passed (HTTP-level) |
+| d2 | Complete while any deliverable not Approved | 302; Stage stays 2 (refused) | Passed (HTTP-level) |
+| d3 | Complete when all Approved | 302; Stage -> 3 (Completed) | Passed (HTTP-level) |
+| d4 | After Completed: submit / submit-for-review / approve / revise / add / complete | all 302; Status stays 2, Stage stays 3, deliverable count unchanged (all refused) | Passed (HTTP-level) |
+| e1 | RequestRevision with empty feedback | 302; Deliverable Status stays 1 (refused) | Passed (HTTP-level) |
+| e2 | RequestRevision with feedback | 302; Status -> 3 (RevisionRequested), Stage -> 0 (Accepted) | Passed (HTTP-level) |
+| f | AddDeliverable with a past due date | 302; deliverable count unchanged (refused) | Passed (HTTP-level) |
+| g1 | member GET /Collaboration/Mine and /Details/5 | 302 -> /Account/AccessDenied | Passed (HTTP-level) |
+| g2 | admin GET /Collaboration/Mine and /Details/5 | 302 -> /Account/AccessDenied | Passed (HTTP-level) |
+| g3 | anonymous GET Mine and Details/5 | 302 -> /Account/Login?ReturnUrl=... | Passed (HTTP-level) |
+| g4 | owner2 (BrandOwner, not a party) GET /Details/5 | 404 | Passed (HTTP-level) |
+| g5 | inf2 (Influencer, unrelated) GET /Details/5 | 404 | Passed (HTTP-level) |
+| h | Seeder backfill idempotent: counts before / after restart 1 / after restart 2 | 2 colls / 2 delivs / 2 acts each time; proposals 2 and 5 each have exactly 1 collaboration | Passed (HTTP-level + DB) |
+| i | Accept a proposal whose ContentDeliverables is only separators (`;;; , ,`) | exactly 1 deliverable, Title = "Content for campaign" | Passed (HTTP-level + DB) |
+| j1 | Navbar "Collaborations" link | owner1 sees it with href="/Collaboration/Mine"; member and anonymous do not | Passed (HTTP-level) |
+| j2 | Logout (POST with anti-forgery) | 302 -> / | Passed (HTTP-level) |
+| k | State-changing forms | every form in Views/Collaboration is `method="post"` with a hidden `ConcurrencyToken` (anti-forgery auto-injected); the only `method="get"` form is the Mine filter; other `asp-action` items are view-only links | Passed (static inspection) |
+| l | HTML encoding + link safety | submitted URL/notes containing `<script>` render as `&lt;script&gt;` (no raw `<script>`); submission link has `rel="noopener noreferrer"` | Passed (HTTP-level) |
+
+Note: all self-created rows from this run (proposals 11 & 12, collaborations 5 & 6 and their
+deliverables/activities/notifications) were deleted afterwards; seeded proposals (1, 2, 5) and
+collaborations (1, 2) were left untouched.
+
+### Not tested / caveats
+- No DB-level two-user race was simulated; stale protection was tested sequentially (old token refused).
+- The 20-deliverable cap and 200-char truncation are enforced in code but were not exercised over HTTP.
+- AddDeliverable success while Stage = ContentSubmitted/UnderReview was not exercised (only past-due and completed refusals).
+- Notification rows were observed but not asserted per action.
+- The failed-Approve redirect fix (hidden CollaborationId) was verified by code inspection + the d4 refusal; not re-run end-to-end after the fix.
+- No unit-test project exists in the repo (per project rules); all tests are external curl scripts kept outside the repo.
+
+## R14 Follow-up Verification (EXECUTED — real HTTP, per-user jars, tokens scraped per page; DB read back after each POST)
+
+| # | Case | Real result | Status |
+|---|------|-------------|--------|
+| 1a | Owner approves D1 (Submitted) | 302 -> /Collaboration/Details/{id}; ALERT(success) "Deliverable approved."; D1 Status 2 | Passed (HTTP-level) |
+| 1b | Owner requests revision on D2 (Submitted) | 302 -> /Collaboration/Details/{id}; ALERT(success) "Revision requested."; D2 Status 3, Stage 0 | Passed (HTTP-level) |
+| 1c | Failed approve of a Pending deliverable | 302 -> /Collaboration/Details/{id} (NOT /0); ALERT(danger) "The collaboration is not under review."; Status stays 0 | Passed (HTTP-level) |
+| 2 | Notification text per action (incl. double-period fix) | single period now, e.g. "R14 Item3: the other party submitted a deliverable." / "...added a deliverable." / "...started the review." / "...approved a deliverable." / "...completed the collaboration." | Passed (DB) |
+| 3a | AddDeliverable at ContentSubmitted | 302; count 2->3; NOTIF "...added a deliverable."; influencer then submits it (Status 1); owner StartReview (Stage 2) | Passed (HTTP-level) |
+| 3b | AddDeliverable at UnderReview | 302; count 3->4; influencer submits it (Status 1); owner approves it (Status 2); all approved then Complete -> Stage 3 | Passed (HTTP-level) |
+| 3c | Deadlock check | none: every added deliverable could be submitted by the influencer, approved by the owner, and the collaboration reached Completed | Passed (HTTP-level) |
+| 4 | 25 comma items + one 300-char item accepted | deliverable count = 20 (cap); first title length = 200 (truncated from 300) | Passed (HTTP-level + DB) |
+
+Note: test rows (proposals 17 & 18, collaborations 11 & 12, their deliverables/activities/notifications)
+were SELECTed first, then deleted; seeded proposals (1, 2, 5) and collaborations (1, 2) were untouched.
+
+### Caveats updated
+- The failed-Approve redirect fix is now verified end-to-end (case 1c redirects to the tracker page, not /0).
+- AddDeliverable success at ContentSubmitted and UnderReview is now exercised (cases 3a/3b); no deadlock.
+- Notification text per action is now asserted from the Notifications table (case 2).
