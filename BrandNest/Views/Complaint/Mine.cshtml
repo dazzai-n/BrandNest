@@ -1,0 +1,76 @@
+@model List<BrandNest.ViewModels.ComplaintListItemViewModel>
+@using BrandNest.Models
+@{
+    ViewData["Title"] = "My Complaints";
+    ViewData["ActivePage"] = "Complaints";
+    var statusFilter = ViewData["StatusFilter"] as ComplaintStatus?;
+}
+
+<h1 class="mb-4 d-flex justify-content-between align-items-center">
+    My Complaints
+    <a asp-action="Submit" class="btn btn-primary">Report a brand</a>
+</h1>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" asp-action="Mine" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label" for="status">Filter by status</label>
+                <select name="status" id="status" class="form-select">
+                    <option value="">All statuses</option>
+                    @foreach (var s in Enum.GetValues<ComplaintStatus>())
+                    {
+                        <option value="@s" selected="@(statusFilter == s)">@s</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary">Apply</button>
+                <a asp-action="Mine" class="btn btn-outline-secondary">Clear</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="text-center py-5">
+        <div class="text-muted mb-3">📭</div>
+        <h4>No complaints submitted</h4>
+        <p class="text-muted"><a asp-action="Submit">Report a brand</a> to get started.</p>
+    </div>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var c in Model)
+        {
+            var badgeClass = c.Status switch
+            {
+                ComplaintStatus.Open => "bg-warning text-dark",
+                ComplaintStatus.UnderInvestigation => "bg-info text-dark",
+                ComplaintStatus.Resolved => "bg-success",
+                ComplaintStatus.Dismissed => "bg-danger",
+                _ => "bg-light text-dark"
+            };
+            <div class="list-group-item">
+                <div class="d-flex w-100 justify-content-between">
+                    <div>
+                        <h5 class="mb-1">@c.BrandName <span class="badge @badgeClass">@c.StatusText</span></h5>
+                        <p class="mb-1 small text-muted">Reason: @c.ReasonText</p>
+                        <p class="mb-0 small text-muted">
+                            Submitted @c.SubmittedAt.ToString("yyyy-MM-dd HH:mm")
+                            @if (c.HandledAt.HasValue)
+                            {
+                                <text> &middot; Handled @c.HandledAt.Value.ToString("yyyy-MM-dd HH:mm")</text>
+                            }
+                        </p>
+                    </div>
+                    <div class="text-end">
+                        <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">View</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

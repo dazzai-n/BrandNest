@@ -56,6 +56,19 @@
                             <a class="nav-link @(ViewData["ActivePage"] as string == "Verification" ? "active" : "")" asp-area="" asp-controller="Verification" asp-action="Queue">Verification Queue</a>
                         </li>
                     }
+                    @* R20 Complaints: separate block so it does not conflict with teammates' navbar edits. *@
+                    @if (User.IsInRole("BrandOwner") || User.IsInRole("Member") || User.IsInRole("Influencer"))
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link @(ViewData["ActivePage"] as string == "Complaints" ? "active" : "")" asp-area="" asp-controller="Complaint" asp-action="Mine">Complaints</a>
+                        </li>
+                    }
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link @(ViewData["ActivePage"] as string == "Complaints" ? "active" : "")" asp-area="" asp-controller="Complaint" asp-action="Queue">Complaint Queue</a>
+                        </li>
+                    }
                 </ul>
                 <ul class="navbar-nav mb-2 mb-lg-0">
 @if (User.Identity?.IsAuthenticated == true)

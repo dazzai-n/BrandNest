@@ -1,0 +1,42 @@
+@model BrandNest.ViewModels.ComplaintSubmitViewModel
+@using BrandNest.Models
+@{
+    ViewData["Title"] = "Report a Brand";
+    ViewData["ActivePage"] = "Complaints";
+}
+
+<h1 class="mb-4">Report a Brand</h1>
+
+<div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" asp-action="Submit">
+            <div class="mb-3">
+                <label class="form-label" for="BrandId">Brand</label>
+                <select id="BrandId" name="BrandId" class="form-select" asp-items="@(new SelectList(Model.ReportableBrands, "Id", "Name"))" required>
+                    <option value="">-- Select a brand --</option>
+                </select>
+                <div class="form-text">You cannot report your own brand. Verified brands show a badge.</div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label" for="Reason">Reason</label>
+                <select id="Reason" name="Reason" class="form-select" asp-items="@(new SelectList(Enum.GetValues<ComplaintReason>()))" required></select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label" for="Description">Description</label>
+                <textarea id="Description" name="Description" class="form-control" rows="5" minlength="20" maxlength="2000" required></textarea>
+                <div class="form-text">Describe the issue in detail (at least 20 characters).</div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Submit Complaint</button>
+            <a asp-action="Mine" class="btn btn-outline-secondary">My Complaints</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

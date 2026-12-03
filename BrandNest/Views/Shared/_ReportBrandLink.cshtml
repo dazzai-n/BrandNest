@@ -1,0 +1,14 @@
+@model int
+@using BrandNest.Models
+@{
+    var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    var userRole = User.IsInRole("Admin") ? "Admin" : User.IsInRole("BrandOwner") ? "BrandOwner" : User.IsInRole("Member") ? "Member" : User.IsInRole("Influencer") ? "Influencer" : "Guest";
+}
+
+@if (!string.IsNullOrEmpty(userId) && userRole != "Guest")
+{
+    <a asp-controller="Complaint" asp-action="Submit" asp-route-brandId="@Model" class="btn btn-sm btn-outline-danger" title="Report this brand">
+        <svg class="bi me-1" width="14" height="14"><use xlink:href="#flag-fill"/></svg>
+        Report
+    </a>
+}
