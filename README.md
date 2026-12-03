@@ -113,6 +113,28 @@ The `DbSeeder` runs automatically in Development and creates roles, categories, 
 - **Notifications**: the owner is notified on decisions/info requests; admins are notified on submission/resubmission.
 - **Migration**: `AddBrandVerification` creates `VerificationRequests` and `VerificationEvents` (append-only history).
 
+### R20: Complaint & Moderation
+- **Submission** (`/Complaint/Submit`, BrandOwner/Member/Influencer): a logged-in non-admin user reports a brand (fake brand, misleading information, inappropriate content, other). The brand must exist; a BrandOwner cannot report their own brand; reason required; description required (≥ 20 chars); one open complaint per reporter per brand. Admin cannot submit.
+- **My Complaints** (`/Complaint/Mine`, non-Admin): lists the reporter's complaints with status badges and a "Report a brand" button.
+- **Complaint Queue** (`/Complaint/Queue`, Admin): paginated list of complaints (open/investigating first), with status filter and open count badge.
+- **Details** (`/Complaint/Details/{id}`): reporter or Admin only (brand owner gets 404, others 404/AccessDenied). Shows brand, reporter, reason, description, status, action, admin note, handler, timestamps, and append-only event history. Only the actions available to the current user are rendered (POST forms with anti-forgery).
+- **Admin actions**: StartInvestigation (Open → UnderInvestigation, optional note); Resolve (Open/UnderInvestigation → Resolved, note required, action: None / BrandOwnerWarned / BrandVerificationRevoked); Dismiss (Open/UnderInvestigation → Dismissed, note required). Resolved/Dismissed are final.
+- **BrandVerificationRevoked** sets `Brand.IsVerified = false` in the same SaveChanges (owner may submit a new verification request later).
+- **Verified badge revoked**: a badge shows on the brand's Details page when verification is revoked.
+- **Concurrency**: a `ConcurrencyToken` is rotated on every change; a mismatch returns "Please refresh and try again."
+- **Notifications**: all Admins on new complaint; reporter on every status change; brand owner on Resolve with BrandOwnerWarned or BrandVerificationRevoked (reporter identity never revealed).
+- **Report link**: a `_ReportBrandLink` partial renders a "Report" link on InfluencerMatch FindBrands and MatchResults pages (hidden for anonymous users).
+- **Migration**: `AddComplaintModeration` creates `Complaints` and `ComplaintEvents` (append-only history).
+
+| Action | Who | Allowed Status | Notes |
+|---|---|---|---|
+| Submit complaint | BrandOwner, Member, Influencer | — | brand exists, not own, no open by same reporter |
+| Start Investigation | Admin | Open | optional note; sets UnderInvestigation |
+| Resolve | Admin | Open, UnderInvestigation | note required; action: None / BrandOwnerWarned / BrandVerificationRevoked |
+| Dismiss | Admin | Open, UnderInvestigation | note required; action stays None |
+| View Details | Reporter, Admin | — | brand owner → 404; others → 404/AccessDenied |
+| View Queue / Mine | Admin / non-Admin | — | — |
+
 ## Demo Accounts
 
 | Email | Role | Password |
@@ -131,12 +153,12 @@ All passwords are development-only (`Demo@12345`).
 
 ```
 BrandNest/                          # ASP.NET Core MVC project
-  Controllers/                      # Thin controllers (Account, Home, InfluencerMatch, Proposal, Collaboration, Verification)
+  Controllers/                      # Thin controllers (Account, Home, InfluencerMatch, Proposal, Collaboration, Verification, Complaint)
   Data/                             # AppDbContext, DbSeeder, Migrations
-  Models/                           # ApplicationUser, Category, Brand, InfluencerProfile, Notification, UserRole, CollaborationProposal, ProposalNegotiationEntry, ProposalStatus, ProposalEntryType, Collaboration, Deliverable, CollaborationActivity, CollaborationStage, DeliverableStatus, VerificationRequest, VerificationEvent, VerificationStatus, VerificationEventType
-  Services/                         # INotificationService, NotificationService, IInfluencerMatchService, InfluencerMatchService, IProposalService, ProposalService, ICollaborationService, CollaborationService, IVerificationService, VerificationService
-  ViewModels/                       # RegisterViewModel, LoginViewModel, InfluencerFilterViewModel, InfluencerCardViewModel, InfluencerDetailsViewModel, MatchResultViewModel, InfluencerProfileEditViewModel, BrandMatchViewModel, PagedResult, MatchScoreBreakdown, ProposalCreateViewModel, ProposalCounterViewModel, ProposalMessageViewModel, ProposalListItemViewModel, ProposalDetailsViewModel, ProposalEntryViewModel, CollaborationListItemViewModel, CollaborationDetailsViewModel, DeliverableViewModel, ActivityViewModel, SubmitDeliverableViewModel, RequestRevisionViewModel, AddDeliverableViewModel, VerificationSubmitViewModel, VerificationResubmitViewModel, VerificationListItemViewModel, VerificationDetailsViewModel, VerificationEventViewModel, VerificationRejectViewModel, VerificationRequestInfoViewModel
-  Views/                            # Razor views (Account, Home, Shared, InfluencerMatch, Proposal, Collaboration, Verification)
+  Models/                           # ApplicationUser, Category, Brand, InfluencerProfile, Notification, UserRole, CollaborationProposal, ProposalNegotiationEntry, ProposalStatus, ProposalEntryType, Collaboration, Deliverable, CollaborationActivity, CollaborationStage, DeliverableStatus, VerificationRequest, VerificationEvent, VerificationStatus, VerificationEventType, Complaint, ComplaintEvent, ComplaintTargetType, ComplaintReason, ComplaintStatus, ComplaintAction, ComplaintEventType
+  Services/                         # INotificationService, NotificationService, IInfluencerMatchService, InfluencerMatchService, IProposalService, ProposalService, ICollaborationService, CollaborationService, IVerificationService, VerificationService, IComplaintService, ComplaintService
+  ViewModels/                       # RegisterViewModel, LoginViewModel, InfluencerFilterViewModel, InfluencerCardViewModel, InfluencerDetailsViewModel, MatchResultViewModel, InfluencerProfileEditViewModel, BrandMatchViewModel, PagedResult, MatchScoreBreakdown, ProposalCreateViewModel, ProposalCounterViewModel, ProposalMessageViewModel, ProposalListItemViewModel, ProposalDetailsViewModel, ProposalEntryViewModel, CollaborationListItemViewModel, CollaborationDetailsViewModel, DeliverableViewModel, ActivityViewModel, SubmitDeliverableViewModel, RequestRevisionViewModel, AddDeliverableViewModel, VerificationSubmitViewModel, VerificationResubmitViewModel, VerificationListItemViewModel, VerificationDetailsViewModel, VerificationEventViewModel, VerificationRejectViewModel, VerificationRequestInfoViewModel, ComplaintSubmitViewModel, ComplaintSelectBrandViewModel, ComplaintListItemViewModel, ComplaintQueueItemViewModel, ComplaintDetailsViewModel, ComplaintEventViewModel, ComplaintStartInvestigationViewModel, ComplaintResolveViewModel, ComplaintDismissViewModel
+  Views/                            # Razor views (Account, Home, Shared, InfluencerMatch, Proposal, Collaboration, Verification, Complaint)
   wwwroot/                          # Static assets (uploads/)
   appsettings.json                  # Committed config (placeholder connection string)
   appsettings.Development.json      # Local config (real password, git-ignored)
