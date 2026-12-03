@@ -137,20 +137,14 @@ public class ComplaintService : IComplaintService
 
         // Notifications only after successful save
         await _notifications.CreateAsync(complaint.ReporterUserId,
-            $"Your complaint about {complaint.Brand?.Name} has been resolved ({actionTaken}).");
+            $"Your complaint about {complaint.Brand?.Name} has been resolved. {ActionText(actionTaken)}");
 
         if (actionTaken == ComplaintAction.BrandOwnerWarned || actionTaken == ComplaintAction.BrandVerificationRevoked)
         {
             if (complaint.Brand != null)
             {
-                var actionText = actionTaken switch
-                {
-                    ComplaintAction.BrandOwnerWarned => "The brand owner was warned.",
-                    ComplaintAction.BrandVerificationRevoked => "Verification was revoked.",
-                    _ => "Action was taken."
-                };
                 await _notifications.CreateAsync(complaint.Brand.OwnerId,
-                    $"A complaint about your brand '{complaint.Brand.Name}' has been resolved. {actionText}");
+                    $"A complaint about your brand '{complaint.Brand.Name}' has been resolved. {ActionText(actionTaken)}");
             }
         }
 
@@ -329,6 +323,13 @@ public class ComplaintService : IComplaintService
     // ---- Helpers ------------------------------------------------------------
 
     private static bool TokenMatches(Complaint complaint, Guid expectedToken) => complaint.ConcurrencyToken == expectedToken;
+
+    private static string ActionText(ComplaintAction action) => action switch
+    {
+        ComplaintAction.BrandOwnerWarned => "The brand owner was warned.",
+        ComplaintAction.BrandVerificationRevoked => "Verification was revoked.",
+        _ => "No further action was needed."
+    };
 
     private async Task<Complaint?> LoadAsync(int id)
     {
