@@ -357,3 +357,41 @@ Seed state used: request 1 = GadgetHub (Pending, owner2), request 2 = Urban Thre
 - No unit-test project exists in the repo (single-project solution); all R19 tests are external curl scripts kept outside the repo.
 - The Submit view's validation summary was moved outside the "no available brands" branch so service-level errors (open-exists / not-owned / already-verified) are displayed on crafted POSTs (commit with the R19 docs).
 - After the run the DB was restored to the seed state: requests 1 (Pending) & 2 (Approved); events 1,2,3; GadgetHub IsVerified=0, Urban Threads IsVerified=1; test notifications removed.
+
+## R20 Complaint & Moderation (EXECUTED — real HTTP, per-user cookie jars, anti-forgery tokens scraped per page; DB read back after each POST)
+
+Seed state used: Complaint 1 = member ? GadgetHub (FakeBrand, Open, only Submitted event); Complaint 2 = inf1 ? GadgetHub (MisleadingInformation, Resolved, BrandOwnerWarned, Submitted + Resolved events); GadgetHub unverified; Urban Threads verified. Test-created complaint 3 (member ? Urban Threads, MisleadingInformation, Open) was deleted and seed rows restored after the run.
+
+### Lifecycle & rules (script r20_test.ps1)
+| # | Case | Real result | Status |
+|---|------|-------------|--------|
+| A | member submits against GadgetHub (seeded Open exists) | 200; "You already have an open complaint for this brand."; no new row | Passed |
+| B | member submits against Urban Threads | 302 ? Details/3; new complaint created | Passed |
+| C | member submits duplicate against Urban Threads | 200; "You already have an open complaint for this brand." | Passed |
+| D | owner2 reports own brand GadgetHub | 200; "You cannot report your own brand." | Passed |
+| E | admin tries to access Submit page | 302 ? AccessDenied | Passed |
+| F | invalid inputs: no reason / short desc / unknown brand | 200; each refused with its message | Passed |
+| G | admin StartInvestigation from Open | 302 ? Details; Status=UnderInvestigation; InvestigationStarted event; reporter notified | Passed |
+| H | admin StartInvestigation from UnderInvestigation | 200; "Only open complaints can be investigated."; status unchanged | Passed |
+| I | Resolve without note | 200; "A note is required when resolving."; status unchanged | Passed |
+| J | Dismiss without note | 200; "A note is required when dismissing."; status unchanged | Passed |
+| K | Resolve with BrandVerificationRevoked | 302 ? Details; Status=Resolved; Action=BrandVerificationRevoked; GadgetHub IsVerified=0; brand owner notified without reporter identity | Passed |
+| L | After revocation, owner2 Verification/Submit lists GadgetHub | brand appears in dropdown (unverified, no open request) | Passed |
+| M | non-admin tries admin actions (member StartInvestigation) | AccessDenied page | Passed |
+| N | owner2 opens complaint about own brand (Details/1) | 404 | Passed |
+| O | member opens someone else's complaint (Details/2) | 404 | Passed |
+| P | anonymous opens Details/1 | 302 ? Login | Passed |
+| Q | stale ConcurrencyToken (dummy GUID) on Resolve | "Please refresh and try again." | Passed |
+| R | notifications | admin on submit (Id 166); reporter on investigation (167) and resolve (168); brand owner on revocation (169) without reporter identity | Passed |
+| S | history order on complaint 2 | Submitted ? Resolved (append-only) | Passed |
+| T | HTML encoding of `<script>` in description | raw `<script>` absent; `&#x27;`/`&lt;script&gt;` present in rendered text | Passed |
+| U | Logout | 302 ? / | Passed |
+| V | Navbar per role | BrandOwner/Member/Influencer ? "Complaints"; Admin ? "Complaint Queue" | Passed |
+| W | _ReportBrandLink on FindBrands (inf2) | "Report" link present for each brand | Passed |
+| X | _ReportBrandLink on MatchResults (owner2) | "Report" link present for matched brand | Passed |
+
+### Notes / caveats
+- Complaint 2 was seeded as Resolved (BrandOwnerWarned) with full history; test actions cycled Complaint 1 through Open ? UnderInvestigation ? Resolved(BrandVerificationRevoked).
+- After the run the DB was restored to the seed state: Complaints 1 (Open) & 2 (Resolved, BrandOwnerWarned); events 1,2,3; GadgetHub IsVerified=0, Urban Threads IsVerified=1; notifications back to 22.
+- No unit-test project exists in the repo (single-project solution); all R20 tests are external curl scripts kept outside the repo.
+- The "report a brand" link on FindBrands uses a Bootstrap icon (`#flag-fill`); ensure the SVG sprite is available or replace with text if needed.

@@ -157,6 +157,17 @@ public static class DbSeeder
             await SeedVerificationAsync(context, urbanThreads!.Id, "Urban Threads Inc",
                 VerificationStatus.Approved, brandOwner1.Id, admin.Id, DateTime.UtcNow);
 
+            // R20: idempotent demo complaints (never overwrite existing rows).
+            // An Open complaint from member against GadgetHub (FakeBrand).
+            await SeedComplaintAsync(context, member.Id, gadgetHub!.Id, ComplaintReason.FakeBrand,
+                "This brand appears to be selling counterfeit products. The electronics look like rebranded cheap imports with fake certifications. Multiple customers have reported receiving non-functional items.",
+                ComplaintStatus.Open, null, DateTime.UtcNow);
+            // A Resolved complaint from inf1 against GadgetHub (MisleadingInformation) with BrandOwnerWarned action.
+            await SeedComplaintAsync(context, influencer1.Id, gadgetHub!.Id, ComplaintReason.MisleadingInformation,
+                "The product description claims 'premium quality components' but the actual product uses budget components. The marketing photos show a different design than what ships.",
+                ComplaintStatus.Resolved, admin.Id, DateTime.UtcNow, ComplaintAction.BrandOwnerWarned,
+                "After review, the brand owner has been warned to update product descriptions to match actual specifications. No verification revocation at this time.");
+
             logger.LogInformation("Database seeding completed.");
         }
         catch (Exception ex)
@@ -322,6 +333,88 @@ public static class DbSeeder
                 Request = request,
                 ActorUserId = reviewerUserId!,
                 EventType = VerificationEventType.Approved,
+                CreatedAt = now
+            });
+        }
+
+        await context.SaveChangesAsync();
+    }
+
+    /// <summary>R20: idempotently seed one complaint (with its history) for a brand.</summary>
+    private static async Task SeedComplaintAsync(
+        AppDbContext context,
+        string reporterUserId,
+        int brandId,
+        ComplaintReason reason,
+        string description,
+        ComplaintStatus status,
+        string? handledByUserId,
+        DateTime now,
+        ComplaintAction actionTaken = ComplaintAction.None,
+        string? adminNote = null)
+    {
+        // Idempotent: key by reporter + brand + reason (stable unique values).
+        var exists = await context.Complaints
+            .AnyAsync(c => c.ReporterUserId == reporterUserId && c.TargetId == brandId && c.Reason == reason);
+        if (exists) return;
+
+        var complaint = new Complaint
+        {
+            ReporterUserId = reporterUserId,
+            TargetType = ComplaintTargetType.Brand,
+            TargetId = brandId,
+            Reason = reason,
+            Description = description,
+            Status = status,
+            ActionTaken = actionTaken,
+            AdminNote = adminNote,
+            HandledByUserId = handledByUserId,
+            HandledAt = handledByUserId != null ? now : null,
+            SubmittedAt = now,
+            UpdatedAt = now,
+            ConcurrencyToken = Guid.NewGuid()
+        };
+        context.Complaints.Add(complaint);
+
+        // Submitted event (always).
+        context.ComplaintEvents.Add(new ComplaintEvent
+        {
+            Complaint = complaint,
+            ActorUserId = reporterUserId,
+            EventType = ComplaintEventType.Submitted,
+            CreatedAt = now
+        });
+
+        // Investigation/Resolved/Dismissed events.
+        if (status == ComplaintStatus.UnderInvestigation)
+        {
+            context.ComplaintEvents.Add(new ComplaintEvent
+            {
+                Complaint = complaint,
+                ActorUserId = handledByUserId!,
+                EventType = ComplaintEventType.InvestigationStarted,
+                CreatedAt = now
+            });
+        }
+        else if (status == ComplaintStatus.Resolved)
+        {
+            context.ComplaintEvents.Add(new ComplaintEvent
+            {
+                Complaint = complaint,
+                ActorUserId = handledByUserId!,
+                EventType = ComplaintEventType.Resolved,
+                Note = adminNote,
+                CreatedAt = now
+            });
+        }
+        else if (status == ComplaintStatus.Dismissed)
+        {
+            context.ComplaintEvents.Add(new ComplaintEvent
+            {
+                Complaint = complaint,
+                ActorUserId = handledByUserId!,
+                EventType = ComplaintEventType.Dismissed,
+                Note = adminNote,
                 CreatedAt = now
             });
         }
