@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace BrandNest.Data;
 
 /// <summary>
-/// Demo data for the brand-side features (R2 brand pages, R3 products and collections, R4 campaigns; later R5 events).
+/// Demo data for the brand-side features (R2 brand pages, R3 products and collections, R4 campaigns, R5 events).
 /// Called from DbSeeder in Development. Idempotent: it only creates missing rows and seeds a brand page
 /// only while it is still blank, so edits made through the app are never overwritten.
 /// </summary>
@@ -16,6 +16,60 @@ public static class BrandContentSeeder
         await SeedBrandPagesAsync(context, owner2);
         await SeedCatalogAsync(context);
         await SeedCampaignsAsync(context);
+        await SeedEventsAsync(context);
+    }
+
+    // ---- R5: events and announcements -------------------------------------------------
+
+    /// <summary>
+    /// Per brand: one past event, one upcoming event and one scheduled (not yet published) announcement.
+    /// Only for a brand that has no events yet. Times are site (server) local time.
+    /// </summary>
+    private static async Task SeedEventsAsync(AppDbContext context)
+    {
+        var today = DateTime.Today;
+
+        await SeedBrandEventsAsync(context, "Urban Threads",
+            past: ("Pop-up Store Opening", EventType.Launch, "Brooklyn, NY", today.AddDays(-20).AddHours(11)),
+            upcoming: ("Winter Drop Sample Sale", EventType.Sale, "Urban Threads Studio, New York", today.AddDays(5).AddHours(10)),
+            scheduled: ("Spring Essentials Preview", "Sneak peek of our spring line, coming soon.", today.AddDays(25).AddHours(9), today.AddDays(10).AddHours(9)));
+
+        await SeedBrandEventsAsync(context, "GadgetHub",
+            past: ("Pulse Smartwatch Launch Stream", EventType.Launch, "Online", today.AddDays(-12).AddHours(18)),
+            upcoming: ("Smartwatch Week Flash Sale", EventType.Sale, "Online store", today.AddDays(3).AddHours(12)),
+            scheduled: ("AirBeat 2 Announcement", "Our next-generation earbuds are almost here.", today.AddDays(40).AddHours(17), today.AddDays(14).AddHours(9)));
+
+        await SeedBrandEventsAsync(context, "Fresh Bites",
+            past: ("Farmers Market Tasting", EventType.Other, "Union Square Market", today.AddDays(-6).AddHours(9)),
+            upcoming: ("Healthy January Kickoff", EventType.Announcement, "Online", today.AddDays(8).AddHours(8)),
+            scheduled: ("Meal Kit Launch Date", "Weekly meal kits launch next month.", today.AddDays(35).AddHours(8), today.AddDays(20).AddHours(8)));
+    }
+
+    private static async Task SeedBrandEventsAsync(AppDbContext context, string brandName,
+        (string Title, EventType Type, string Location, DateTime Start) past,
+        (string Title, EventType Type, string Location, DateTime Start) upcoming,
+        (string Title, string Description, DateTime Start, DateTime PublishAt) scheduled)
+    {
+        var brand = await context.Brands.FirstOrDefaultAsync(b => b.Name == brandName);
+        if (brand == null || await context.Events.AnyAsync(e => e.BrandId == brand.Id)) return;
+
+        context.Events.AddRange(
+            new BrandEvent
+            {
+                BrandId = brand.Id, Title = past.Title, Type = past.Type, Location = past.Location,
+                Description = "Thanks to everyone who came by!", StartDate = past.Start, EndDate = past.Start.AddHours(6)
+            },
+            new BrandEvent
+            {
+                BrandId = brand.Id, Title = upcoming.Title, Type = upcoming.Type, Location = upcoming.Location,
+                Description = "Join us. Members get early access.", StartDate = upcoming.Start, EndDate = upcoming.Start.AddDays(2).AddHours(8)
+            },
+            new BrandEvent
+            {
+                BrandId = brand.Id, Title = scheduled.Title, Type = EventType.Announcement,
+                Description = scheduled.Description, StartDate = scheduled.Start, PublishAt = scheduled.PublishAt
+            });
+        await context.SaveChangesAsync();
     }
 
     // ---- R4: campaigns and promotions ----------------------------------------------
