@@ -168,6 +168,12 @@ public static class DbSeeder
                 ComplaintStatus.Resolved, admin.Id, DateTime.UtcNow, ComplaintAction.BrandOwnerWarned,
                 "After review, the brand owner has been warned to update product descriptions to match actual specifications. No verification revocation at this time.");
 
+            // R2-R5: brand pages and brand content (idempotent; never overwrites owner edits).
+            await BrandContentSeeder.SeedAsync(context, brandOwner1, brandOwner2);
+            // R2: every brand gets an (empty) page if it still has none.
+            var brandPageService = scope.ServiceProvider.GetRequiredService<Services.IBrandPageService>();
+            await brandPageService.BackfillPagesAsync();
+
             logger.LogInformation("Database seeding completed.");
         }
         catch (Exception ex)
