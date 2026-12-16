@@ -80,6 +80,24 @@ The `DbSeeder` runs automatically in Development and creates roles, categories, 
 - Display only: no cart or checkout (out of scope in the SRS).
 - **Migration**: `AddProductsAndCollections` creates `Collections` and `Products`.
 
+### R4: Brand Campaigns & Promotions
+- **Manage** (`/Campaign/Manage/{brandId}`, owner only; others get 404): the brand's campaigns with type, status, dates and promotion count.
+- **Campaign** fields: title, type (Launch, Seasonal, Discount, Awareness), goal, description, start/end dates (max one year). Field names follow the class diagram (`Id, BrandId, Title, Type, Status, Goal`) so R8, R10 and R11 can link to campaigns.
+- **Promotions** (inside a campaign): title, optional code (3–30 letters/digits/dashes, stored upper-case, unique within the brand), optional discount (1–90%), description, valid dates inside the campaign's dates. Max 10 per campaign.
+- **Members and guests**: `/Campaign` lists Active campaigns that have not ended (running first, then upcoming), filterable by type, category and keyword; the brand page **Campaigns** tab shows current and past (completed) campaigns. Expired promotions are hidden from members.
+- **Visibility**: Active and Completed campaigns are public; Draft and Cancelled campaigns are owner-only (404 for others).
+- **Concurrency**: a `ConcurrencyToken` is rotated on every change (edit, transition, promotion change); a mismatch returns "This campaign was changed by someone else. Please refresh and try again."
+- **Migration**: `AddCampaigns` creates `Campaigns` and `Promotions`.
+
+| Action | Who | From status | To status | Extra rule |
+|---|---|---|---|---|
+| Create | Brand owner | — | Draft | end ≥ start |
+| Edit / change promotions | Brand owner | Draft, Active | (same) | promotions must still fit the dates |
+| Launch | Brand owner | Draft | Active | end date is today or later |
+| Complete | Brand owner | Active | Completed (final) | |
+| Cancel | Brand owner | Draft, Active | Cancelled (final) | |
+| Delete | Brand owner | Draft | (removed) | campaigns that ran are kept for R8/R10 |
+
 ### R12: Influencer Discovery & Matching
 - **Influencer Directory** (`/InfluencerMatch`): Filterable, searchable, paginated list of influencer profiles with keyword, category, location, audience size, and budget filters. Sorting by audience, budget, name, or newest.
 - **Influencer Details** (`/InfluencerMatch/Details/{id}`): Full profile view with bio, audience info, budget range, and availability.
