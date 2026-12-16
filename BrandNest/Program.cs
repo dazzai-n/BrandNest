@@ -49,6 +49,7 @@ builder.Services.AddScoped<IImageStorageService, ImageStorageService>();
 builder.Services.AddScoped<IBrandPageService, BrandPageService>();
 builder.Services.AddScoped<IBrandDirectoryService, BrandDirectoryService>();
 builder.Services.AddScoped<IProductService, ProductService>();
+builder.Services.AddScoped<ICampaignService, CampaignService>();
 
 var app = builder.Build();
 

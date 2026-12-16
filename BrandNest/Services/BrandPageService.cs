@@ -19,12 +19,15 @@ public class BrandPageService : IBrandPageService
     private readonly AppDbContext _context;
     private readonly IImageStorageService _images;
     private readonly IProductService _productService;
+    private readonly ICampaignService _campaignService;
 
-    public BrandPageService(AppDbContext context, IImageStorageService images, IProductService productService)
+    public BrandPageService(AppDbContext context, IImageStorageService images,
+        IProductService productService, ICampaignService campaignService)
     {
         _context = context;
         _images = images;
         _productService = productService;
+        _campaignService = campaignService;
     }
 
     public async Task<List<CategoryOptionViewModel>> GetCategoriesAsync()
@@ -264,6 +267,7 @@ public class BrandPageService : IBrandPageService
 
         // Tabs contributed by the other brand features.
         vm.Catalog = await _productService.GetBrandCatalogAsync(brandId); // R3
+        vm.Campaigns = await _campaignService.GetBrandCampaignsAsync(brandId); // R4
 
         return vm;
     }
