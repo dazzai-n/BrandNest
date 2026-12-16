@@ -58,6 +58,14 @@ The `DbSeeder` runs automatically in Development and creates roles, categories, 
 
 ## Features Implemented
 
+### R2: Customizable Brand Identity Pages
+- **My Brands** (`/BrandPage/Mine`, BrandOwner): the owner's brands hub with links to view and edit each brand's page.
+- **Create Brand** (`/BrandPage/Create`, BrandOwner): name (unique, case-insensitive), category and short description. The brand starts unverified (verification only through R19) and gets an empty page in the same save.
+- **Edit Page** (`/BrandPage/Edit/{id}`, owner only; others get 404): brand basics, tagline, about text, primary/secondary colours (`#RRGGBB`), logo and banner uploads, contact email/phone, website and social links (Facebook, Instagram, X, YouTube, TikTok; absolute http/https only).
+- **Brand Page** (`/BrandPage/Details/{id}`, everyone incl. guests): a tabbed mini-site. The header uses the banner (or the primary colour) with readable text colour, logo (or initials), verified badge, tagline and category. Tabs: About and Contact; R3-R5 add Products, Collections, Campaigns and Events tabs. A Report link (R20) shows for signed-in users who don't own the brand.
+- **Uploads**: JPG/PNG/WEBP only, max 2 MB, checked by extension, content type and file signature; saved as `wwwroot/uploads/brands/{brandId}/{guid}.ext` (git-ignored). A replaced or removed image is deleted only after the database save succeeds.
+- **Migration**: `AddBrandPages` creates `BrandPages` (unique `BrandId`, cascade-deleted with its brand).
+
 ### R12: Influencer Discovery & Matching
 - **Influencer Directory** (`/InfluencerMatch`): Filterable, searchable, paginated list of influencer profiles with keyword, category, location, audience size, and budget filters. Sorting by audience, budget, name, or newest.
 - **Influencer Details** (`/InfluencerMatch/Details/{id}`): Full profile view with bio, audience info, budget range, and availability.

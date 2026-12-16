@@ -395,3 +395,27 @@ Seed state used: Complaint 1 = member ? GadgetHub (FakeBrand, Open, only Submitt
 - After the run the DB was restored to the seed state: Complaints 1 (Open) & 2 (Resolved, BrandOwnerWarned); events 1,2,3; GadgetHub IsVerified=0, Urban Threads IsVerified=1; notifications back to 22.
 - No unit-test project exists in the repo (single-project solution); all R20 tests are external curl scripts kept outside the repo.
 - The "report a brand" link on FindBrands uses a Bootstrap icon (`#flag-fill`); ensure the SVG sprite is available or replace with text if needed.
+
+## R2 Customizable Brand Identity Pages (EXECUTED — real HTTP, curl with per-user cookie jars, anti-forgery tokens scraped per page)
+
+| # | Test | Expected | Status |
+|---|---|---|---|
+| A | Guest opens `/BrandPage/Details/1` | 200, header shows tagline, brand colours as CSS variables, no Report/Edit link | Passed (HTTP-level) |
+| B | Guest opens `/BrandPage/Details/999` | 404 | Passed (HTTP-level) |
+| C | Guest opens `/BrandPage/Mine` | 302 to Login | Passed (HTTP-level) |
+| D | Member opens `/BrandPage/Mine` | 302 to AccessDenied | Passed (HTTP-level) |
+| E | owner1 / owner2 open My Brands | owner1 sees Urban Threads; owner2 sees GadgetHub and Fresh Bites | Passed (HTTP-level) |
+| F | owner1 creates a brand | 302 to `/BrandPage/Edit/{newId}`; brand starts unverified with an empty page | Passed (HTTP-level) |
+| G | owner1 creates a brand named "gadgethub" | "A brand with this name already exists." (case-insensitive) | Passed (HTTP-level) |
+| H | owner1 GET/POST Edit for GadgetHub (owner2's brand) | 404 for both; nothing changed | Passed (HTTP-level) |
+| I | POST Edit without anti-forgery token | 400 | Passed (HTTP-level) |
+| J | Upload a text file renamed to .png | "Logo: The file is not a valid image." (magic-byte check) | Passed (HTTP-level) |
+| K | Upload a .txt file | "Logo: Only .jpg, .jpeg, .png and .webp images are allowed." | Passed (HTTP-level) |
+| L | Upload a 2.1 MB file | "Logo: Images must be 2 MB or smaller." | Passed (HTTP-level) |
+| M | Instagram link `javascript:alert(1)` | "Instagram link must be a full http or https URL." | Passed (HTTP-level) |
+| N | Primary colour `red;background:url(x)` | "Colour must be a hex value like #1A2B3C." | Passed (HTTP-level) |
+| O | Upload a valid PNG logo, then a second one | file saved under `wwwroot/uploads/brands/{id}/` with a GUID name; the first file is deleted on replace | Passed (HTTP-level) |
+| P | Tick "Remove logo" | logo file deleted, page falls back to initials | Passed (HTTP-level) |
+| Q | Tagline `Hi <script>alert(1)</script>` | rendered encoded (`&lt;script&gt;`) | Passed (HTTP-level) |
+| R | Light primary colour (#FFCC00) | header text switches to dark (#212529) for contrast | Passed (HTTP-level) |
+| S | Tabs (About / Contact) switch, `#contact` hash opens the Contact tab | works in the browser | Not run (requires browser) |
