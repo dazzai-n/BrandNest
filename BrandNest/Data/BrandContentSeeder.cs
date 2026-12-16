@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace BrandNest.Data;
 
 /// <summary>
-/// Demo data for the brand-side features (R2 brand pages; later R3-R5 content).
+/// Demo data for the brand-side features (R2 brand pages, R3 products and collections; later R4-R5 content).
 /// Called from DbSeeder in Development. Idempotent: it only creates missing rows and seeds a brand page
 /// only while it is still blank, so edits made through the app are never overwritten.
 /// </summary>
@@ -14,6 +14,90 @@ public static class BrandContentSeeder
     public static async Task SeedAsync(AppDbContext context, ApplicationUser owner1, ApplicationUser owner2)
     {
         await SeedBrandPagesAsync(context, owner2);
+        await SeedCatalogAsync(context);
+    }
+
+    // ---- R3: products and collections -------------------------------------------
+
+    private static async Task SeedCatalogAsync(AppDbContext context)
+    {
+        await SeedBrandCatalogAsync(context, "Urban Threads",
+            ("Winter Drop", "Heavyweight layers for cold city days.", new[]
+            {
+                ("Oversized Hoodie", "450 gsm organic cotton hoodie with a relaxed fit.", 79.00m),
+                ("Puffer Vest", "Recycled-fill puffer vest, water-repellent.", 119.00m),
+            }),
+            ("Essentials", "Everyday basics that go with everything.", new[]
+            {
+                ("Classic Tee", "Organic cotton tee, regular fit.", 29.00m),
+                ("Cargo Pants", "Relaxed cargo pants with six pockets.", 89.00m),
+            }),
+            new[] { ("Canvas Tote Bag", "Heavy canvas tote with inner pocket.", 24.00m) });
+
+        await SeedBrandCatalogAsync(context, "GadgetHub",
+            ("Wearables", "Smartwatches and fitness bands.", new[]
+            {
+                ("Pulse Smartwatch", "AMOLED smartwatch with heart-rate and sleep tracking.", 199.00m),
+                ("FitBand Lite", "Slim fitness band with 14-day battery life.", 49.00m),
+            }),
+            ("Audio", "Earbuds and speakers.", new[]
+            {
+                ("AirBeat Earbuds", "Wireless earbuds with active noise cancelling.", 129.00m),
+                ("Boom Mini Speaker", "Pocket Bluetooth speaker, IPX7 waterproof.", 39.00m),
+            }),
+            new[] { ("65W GaN Charger", "Compact USB-C fast charger with two ports.", 45.00m) });
+
+        await SeedBrandCatalogAsync(context, "Fresh Bites",
+            ("Snack Boxes", "Curated healthy snack boxes.", new[]
+            {
+                ("Office Snack Box", "24 healthy snacks for the office week.", 34.00m),
+                ("Protein Box", "High-protein bars, nuts and jerky.", 39.00m),
+            }),
+            ("Meal Kits", "Weekly meal kits from local farms.", new[]
+            {
+                ("Veggie Meal Kit", "Three vegetarian dinners for two.", 54.00m),
+                ("Family Meal Kit", "Four dinners for a family of four.", 89.00m),
+            }),
+            Array.Empty<(string, string, decimal)>());
+    }
+
+    /// <summary>Seeds two collections and their products, plus ungrouped products, only for a brand
+    /// that has no products and no collections yet (so an owner's catalogue is never changed).</summary>
+    private static async Task SeedBrandCatalogAsync(AppDbContext context, string brandName,
+        (string Name, string Description, (string Name, string Description, decimal Price)[] Products) first,
+        (string Name, string Description, (string Name, string Description, decimal Price)[] Products) second,
+        (string Name, string Description, decimal Price)[] ungrouped)
+    {
+        var brand = await context.Brands.FirstOrDefaultAsync(b => b.Name == brandName);
+        if (brand == null) return;
+        if (await context.Products.AnyAsync(p => p.BrandId == brand.Id) ||
+            await context.Collections.AnyAsync(c => c.BrandId == brand.Id)) return;
+
+        var created = DateTime.UtcNow.AddDays(-30);
+        foreach (var group in new[] { first, second })
+        {
+            var collection = new Collection { BrandId = brand.Id, Name = group.Name, Description = group.Description, CreatedAt = created };
+            context.Collections.Add(collection);
+            foreach (var p in group.Products)
+            {
+                created = created.AddHours(6);
+                context.Products.Add(new Product
+                {
+                    BrandId = brand.Id, Collection = collection, Name = p.Name, Description = p.Description,
+                    Price = p.Price, IsAvailable = true, CreatedAt = created
+                });
+            }
+        }
+        foreach (var p in ungrouped)
+        {
+            created = created.AddHours(6);
+            context.Products.Add(new Product
+            {
+                BrandId = brand.Id, Name = p.Name, Description = p.Description,
+                Price = p.Price, IsAvailable = true, CreatedAt = created
+            });
+        }
+        await context.SaveChangesAsync();
     }
 
     // ---- R2: brand pages --------------------------------------------------------
