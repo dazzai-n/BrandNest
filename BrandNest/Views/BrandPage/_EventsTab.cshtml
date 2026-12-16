@@ -1,0 +1,45 @@
+@model BrandNest.ViewModels.BrandPageViewModel
+@* R5: brand page Events tab (activity timeline grouped by month). *@
+<div class="d-flex justify-content-end gap-2 mb-2">
+    <a asp-controller="Event" asp-action="Calendar" asp-route-brandId="@Model.BrandId" class="btn btn-sm btn-outline-secondary">Calendar view</a>
+    @if (Model.IsOwner)
+    {
+        <a asp-controller="Event" asp-action="Manage" asp-route-id="@Model.BrandId" class="btn btn-sm brand-btn-outline">Manage events</a>
+    }
+</div>
+@if (Model.Events.Upcoming.Count == 0 && Model.Events.Past.Count == 0)
+{
+    <div class="card"><div class="card-body text-muted">No events or announcements yet.</div></div>
+}
+else
+{
+    <div class="card mb-3">
+        <div class="card-header">Upcoming</div>
+        <div class="card-body py-2">
+            @if (Model.Events.Upcoming.Count == 0)
+            {
+                <p class="text-muted my-2">No upcoming events.</p>
+            }
+            @foreach (var group in Model.Events.Upcoming)
+            {
+                <h3 class="h6 text-uppercase text-muted mt-2 mb-0" style="color:var(--brand-secondary) !important;">@group.Month.ToString("MMMM yyyy")</h3>
+                @foreach (var ev in group.Events)
+                {
+                    <partial name="_EventItem" model="ev" />
+                }
+            }
+        </div>
+    </div>
+    @if (Model.Events.Past.Count > 0)
+    {
+        <div class="card">
+            <div class="card-header">Past</div>
+            <div class="card-body py-2">
+                @foreach (var ev in Model.Events.Past)
+                {
+                    <partial name="_EventItem" model="ev" />
+                }
+            </div>
+        </div>
+    }
+}

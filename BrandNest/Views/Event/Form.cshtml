@@ -1,0 +1,78 @@
+@model BrandNest.ViewModels.EventFormViewModel
+@using BrandNest.Models
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "New Event" : "Edit Event";
+    ViewData["ActivePage"] = "MyBrands";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="BrandPage" asp-action="Mine">My Brands</a></li>
+        <li class="breadcrumb-item"><a asp-action="Manage" asp-route-id="@Model.BrandId">@Model.BrandName events</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@(isNew ? "New event" : Model.Title)</li>
+    </ol>
+</nav>
+
+<h1 class="h2 mb-4">@(isNew ? "New Event or Announcement" : "Edit Event")</h1>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post" asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.Id)">
+                    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+                    <input type="hidden" asp-for="BrandId" />
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-8">
+                            <label asp-for="Title" class="form-label"></label>
+                            <input asp-for="Title" class="form-control" />
+                            <span asp-validation-for="Title" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Type" class="form-label"></label>
+                            <select asp-for="Type" class="form-select" asp-items="Html.GetEnumSelectList<EventType>()"></select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="StartDate" class="form-label"></label>
+                            <input asp-for="StartDate" type="datetime-local" class="form-control" />
+                            <span asp-validation-for="StartDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="EndDate" class="form-label"></label>
+                            <input asp-for="EndDate" type="datetime-local" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="Location" class="form-label"></label>
+                            <input asp-for="Location" class="form-control" placeholder="Store address, city, or 'Online'" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="PublishAt" class="form-label"></label>
+                            <input asp-for="PublishAt" type="datetime-local" class="form-control" />
+                            <div class="form-text">Leave empty to publish now. A future time keeps the event hidden from members until then.</div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">@(isNew ? "Publish" : "Save event")</button>
+                    <a asp-action="Manage" asp-route-id="@Model.BrandId" class="btn btn-outline-secondary">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

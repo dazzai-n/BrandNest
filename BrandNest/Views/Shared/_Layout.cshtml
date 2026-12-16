@@ -32,6 +32,10 @@
                     <li class="nav-item">
                         <a class="nav-link @(ViewData["ActivePage"] as string == "Campaigns" ? "active" : "")" asp-area="" asp-controller="Campaign" asp-action="Index">Campaigns</a>
                     </li>
+                    @* R5 Events: upcoming events and calendar, open to everyone. *@
+                    <li class="nav-item">
+                        <a class="nav-link @(ViewData["ActivePage"] as string == "Events" ? "active" : "")" asp-area="" asp-controller="Event" asp-action="Index">Events</a>
+                    </li>
                     @* Influencer Discovery is authorized for all authenticated roles (BrandOwner, Influencer, Member, Admin). *@
                     @if (User.Identity?.IsAuthenticated == true)
                     {
