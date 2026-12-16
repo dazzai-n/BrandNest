@@ -140,6 +140,9 @@ public class BrandPageViewModel
     public List<BrandLinkViewModel> SocialLinks { get; set; } = new();
     public DateTime UpdatedAt { get; set; }
 
+    /// <summary>R3: Products and Collections tabs.</summary>
+    public BrandCatalogViewModel Catalog { get; set; } = new();
+
     /// <summary>Readable text colour (white or near-black) on top of the primary colour.</summary>
     public string HeaderTextColor => BrandColors.ContrastText(PrimaryColor);
 
