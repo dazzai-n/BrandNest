@@ -1,0 +1,65 @@
+@model BrandNest.ViewModels.ProductDetailsViewModel
+@{
+    var p = Model.Product;
+    ViewData["Title"] = p.Name;
+    ViewData["ActivePage"] = "Products";
+    var usd = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Browse">Products</a></li>
+        <li class="breadcrumb-item"><a asp-controller="BrandPage" asp-action="Details" asp-route-id="@p.BrandId" asp-fragment="products">@p.BrandName</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@p.Name</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
+    <div class="col-md-5">
+        @if (!string.IsNullOrEmpty(p.ImagePath))
+        {
+            <img src="@p.ImagePath" alt="@p.Name" class="img-fluid rounded border w-100" style="max-height:420px;object-fit:cover;" />
+        }
+        else
+        {
+            <div class="bg-light rounded border d-flex align-items-center justify-content-center text-muted" style="height:320px;">No image</div>
+        }
+    </div>
+    <div class="col-md-7">
+        <h1 class="h2 mb-1">@p.Name</h1>
+        <p class="mb-2">
+            by <a asp-controller="BrandPage" asp-action="Details" asp-route-id="@p.BrandId">@p.BrandName</a>
+            <partial name="_VerifiedBadge" model="Model.BrandIsVerified" />
+            <span class="badge bg-secondary-subtle text-secondary-emphasis">@p.CategoryName</span>
+        </p>
+        <p class="fs-3 fw-semibold mb-2">@p.Price.ToString("C", usd)</p>
+        @if (!p.IsAvailable)
+        {
+            <p><span class="badge bg-secondary">Currently unavailable</span></p>
+        }
+        @if (!string.IsNullOrEmpty(p.CollectionName))
+        {
+            <p class="text-muted">Collection: <strong>@p.CollectionName</strong></p>
+        }
+        @if (!string.IsNullOrEmpty(p.Description))
+        {
+            <p style="white-space:pre-line;">@p.Description</p>
+        }
+        <p class="small text-muted">BrandNest shows products for discovery only; purchases happen on the brand's own channels.</p>
+        @if (Model.IsOwner)
+        {
+            <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-outline-secondary btn-sm">Edit product</a>
+        }
+    </div>
+</div>
+
+@if (Model.MoreFromCollection.Count > 0)
+{
+    <h2 class="h5 mt-5 mb-3">More from @p.CollectionName</h2>
+    <div class="row g-3">
+        @foreach (var other in Model.MoreFromCollection)
+        {
+            <div class="col-6 col-md-3"><partial name="_ProductCard" model="other" /></div>
+        }
+    </div>
+}

@@ -1,0 +1,28 @@
+@model BrandNest.ViewModels.ProductCardViewModel
+@* R3: product card used on the brand page and the product browse page. *@
+@{ var showBrand = ViewData["ShowBrand"] as bool? ?? false; }
+<div class="card h-100 shadow-sm">
+    @if (!string.IsNullOrEmpty(Model.ImagePath))
+    {
+        <img src="@Model.ImagePath" alt="@Model.Name" class="card-img-top" style="height:160px;object-fit:cover;" />
+    }
+    else
+    {
+        <div class="card-img-top bg-light d-flex align-items-center justify-content-center text-muted" style="height:160px;">No image</div>
+    }
+    <div class="card-body">
+        <h6 class="card-title mb-1">@Model.Name</h6>
+        @if (showBrand)
+        {
+            <div class="small mb-1"><a asp-controller="BrandPage" asp-action="Details" asp-route-id="@Model.BrandId">@Model.BrandName</a> · <span class="text-muted">@Model.CategoryName</span></div>
+        }
+        <div class="fw-semibold">@Model.Price.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("en-US"))</div>
+        @if (!Model.IsAvailable)
+        {
+            <span class="badge bg-secondary">Currently unavailable</span>
+        }
+    </div>
+    <div class="card-footer bg-transparent border-0 pt-0">
+        <a asp-controller="Product" asp-action="Details" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary w-100">View</a>
+    </div>
+</div>

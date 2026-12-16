@@ -1,0 +1,116 @@
+@model BrandNest.ViewModels.ProductManageViewModel
+@{
+    ViewData["Title"] = $"Products – {Model.BrandName}";
+    ViewData["ActivePage"] = "MyBrands";
+    var usd = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="BrandPage" asp-action="Mine">My Brands</a></li>
+        <li class="breadcrumb-item"><a asp-controller="BrandPage" asp-action="Details" asp-route-id="@Model.BrandId">@Model.BrandName</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Products &amp; collections</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="mb-0 h2">Products &amp; Collections</h1>
+    <a asp-action="Create" asp-route-brandId="@Model.BrandId" class="btn btn-primary">+ Add product</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">Products (@Model.Products.Count)</div>
+            @if (Model.Products.Count == 0)
+            {
+                <div class="card-body text-center text-muted py-5">
+                    No products yet. <a asp-action="Create" asp-route-brandId="@Model.BrandId">Add the first one</a>.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr><th></th><th>Name</th><th>Collection</th><th class="text-end">Price</th><th>Status</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var p in Model.Products)
+                            {
+                                <tr>
+                                    <td style="width:56px;">
+                                        @if (!string.IsNullOrEmpty(p.ImagePath))
+                                        {
+                                            <img src="@p.ImagePath" alt="" class="rounded" style="width:44px;height:44px;object-fit:cover;" />
+                                        }
+                                    </td>
+                                    <td><a asp-action="Details" asp-route-id="@p.Id">@p.Name</a></td>
+                                    <td>@(p.CollectionName ?? "—")</td>
+                                    <td class="text-end">@p.Price.ToString("C", usd)</td>
+                                    <td>
+                                        @if (p.IsAvailable) { <span class="badge bg-success">Available</span> }
+                                        else { <span class="badge bg-secondary">Unavailable</span> }
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                        <form asp-action="Delete" asp-route-id="@p.Id" method="post" class="d-inline"
+                                              onsubmit="return confirm('Delete this product?');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header">Collections (@Model.Collections.Count)</div>
+            <ul class="list-group list-group-flush">
+                @if (Model.Collections.Count == 0)
+                {
+                    <li class="list-group-item text-muted small">No collections yet. Use them to group products (e.g. "Summer drop").</li>
+                }
+                @foreach (var c in Model.Collections)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold">@c.Name</div>
+                            <small class="text-muted">@c.ProductCount product(s)</small>
+                        </div>
+                        <div class="text-nowrap">
+                            <a asp-action="EditCollection" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                            <form asp-action="DeleteCollection" asp-route-id="@c.Id" method="post" class="d-inline"
+                                  onsubmit="return confirm('Delete this collection? Its products are kept.');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        </div>
+                    </li>
+                }
+            </ul>
+        </div>
+
+        <div class="card">
+            <div class="card-header">New collection</div>
+            <div class="card-body">
+                <form asp-action="CreateCollection" method="post">
+                    <input type="hidden" asp-for="NewCollection.BrandId" />
+                    <div class="mb-2">
+                        <label asp-for="NewCollection.Name" class="form-label">Name</label>
+                        <input asp-for="NewCollection.Name" class="form-control" />
+                    </div>
+                    <div class="mb-2">
+                        <label asp-for="NewCollection.Description" class="form-label">Description <span class="text-muted small">(optional)</span></label>
+                        <textarea asp-for="NewCollection.Description" class="form-control" rows="2"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Create collection</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

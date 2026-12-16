@@ -1,0 +1,26 @@
+@model BrandNest.ViewModels.BrandPageViewModel
+@* R3: brand page Collections tab. *@
+@if (Model.Catalog.Collections.Count == 0)
+{
+    <div class="card"><div class="card-body text-muted">No collections yet.</div></div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var c in Model.Catalog.Collections)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100" style="border-left:4px solid var(--brand-secondary);">
+                    <div class="card-body">
+                        <h3 class="h6 mb-1">@c.Name</h3>
+                        <p class="small text-muted mb-2">@c.ProductCount product(s)</p>
+                        @if (!string.IsNullOrEmpty(c.Description))
+                        {
+                            <p class="small mb-0">@c.Description</p>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

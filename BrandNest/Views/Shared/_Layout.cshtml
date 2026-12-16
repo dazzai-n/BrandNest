@@ -24,6 +24,10 @@
                     <li class="nav-item">
                         <a class="nav-link @(ViewData["ActivePage"] as string == "Brands" ? "active" : "")" asp-area="" asp-controller="BrandDirectory" asp-action="Index">Brands</a>
                     </li>
+                    @* R3 Products: explore products by category, open to everyone. *@
+                    <li class="nav-item">
+                        <a class="nav-link @(ViewData["ActivePage"] as string == "Products" ? "active" : "")" asp-area="" asp-controller="Product" asp-action="Browse">Products</a>
+                    </li>
                     @* Influencer Discovery is authorized for all authenticated roles (BrandOwner, Influencer, Member, Admin). *@
                     @if (User.Identity?.IsAuthenticated == true)
                     {

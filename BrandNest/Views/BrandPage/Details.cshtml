@@ -38,7 +38,14 @@
         <li class="nav-item" role="presentation">
             <button class="nav-link active" id="about-tab" data-bs-toggle="tab" data-bs-target="#about" type="button" role="tab" aria-controls="about" aria-selected="true">About</button>
         </li>
-        @* Tabs for R3 (Products, Collections), R4 (Campaigns) and R5 (Events) go here. *@
+        @* R3 *@
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="products-tab" data-bs-toggle="tab" data-bs-target="#products" type="button" role="tab" aria-controls="products" aria-selected="false">Products <span class="badge bg-secondary-subtle text-secondary-emphasis">@Model.Catalog.TotalProducts</span></button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="collections-tab" data-bs-toggle="tab" data-bs-target="#collections" type="button" role="tab" aria-controls="collections" aria-selected="false">Collections</button>
+        </li>
+        @* Tabs for R4 (Campaigns) and R5 (Events) go here. *@
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="contact-tab" data-bs-toggle="tab" data-bs-target="#contact" type="button" role="tab" aria-controls="contact" aria-selected="false">Contact</button>
         </li>
@@ -65,7 +72,14 @@
             </div>
         </div>
 
-        @* Tab panes for R3-R5 go here. *@
+        <div class="tab-pane fade" id="products" role="tabpanel" aria-labelledby="products-tab">
+            <partial name="_ProductsTab" model="Model" />
+        </div>
+        <div class="tab-pane fade" id="collections" role="tabpanel" aria-labelledby="collections-tab">
+            <partial name="_CollectionsTab" model="Model" />
+        </div>
+
+        @* Tab panes for R4-R5 go here. *@
 
         <div class="tab-pane fade" id="contact" role="tabpanel" aria-labelledby="contact-tab">
             <div class="card">
