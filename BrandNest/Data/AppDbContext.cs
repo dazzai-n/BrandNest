@@ -27,6 +27,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<VerificationEvent> VerificationEvents { get; set; }
     public DbSet<Complaint> Complaints { get; set; }
     public DbSet<ComplaintEvent> ComplaintEvents { get; set; }
+    public DbSet<BrandPage> BrandPages { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -217,6 +218,17 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
              .WithMany()
              .HasForeignKey(x => x.ActorUserId)
              .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // R2: one identity page per brand (unique BrandId). Deleting a brand removes its page.
+        modelBuilder.Entity<BrandPage>(b =>
+        {
+            b.HasOne(x => x.Brand)
+             .WithMany()
+             .HasForeignKey(x => x.BrandId)
+             .OnDelete(DeleteBehavior.Cascade);
+
+            b.HasIndex(x => x.BrandId).IsUnique();
         });
     }
 }
