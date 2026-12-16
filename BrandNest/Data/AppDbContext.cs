@@ -32,6 +32,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Product> Products { get; set; }
     public DbSet<Campaign> Campaigns { get; set; }
     public DbSet<Promotion> Promotions { get; set; }
+    public DbSet<BrandEvent> Events { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -278,6 +279,18 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
 
             b.HasIndex(x => x.Status);
             b.Property(x => x.ConcurrencyToken).IsConcurrencyToken();
+        });
+
+        // R5: brand events / announcements (Restrict from Brand; indexed for timeline and calendar queries).
+        modelBuilder.Entity<BrandEvent>(b =>
+        {
+            b.HasOne(x => x.Brand)
+             .WithMany()
+             .HasForeignKey(x => x.BrandId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            b.HasIndex(x => new { x.BrandId, x.StartDate });
+            b.HasIndex(x => x.StartDate);
         });
     }
 }
