@@ -1,0 +1,127 @@
+@model BrandNest.ViewModels.BrandPageViewModel
+@{
+    ViewData["Title"] = Model.Name;
+    ViewData["ActivePage"] = "Brands";
+    // Colours were validated as #RRGGBB in the service, so they are safe inside a style attribute.
+    var headerStyle = string.IsNullOrEmpty(Model.BannerPath)
+        ? $"background:{Model.PrimaryColor};color:{Model.HeaderTextColor};"
+        : $"background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),url('{Model.BannerPath}') center/cover;color:#FFFFFF;";
+}
+
+<div class="brand-page" style="--brand-primary:@Model.PrimaryColor;--brand-secondary:@Model.SecondaryColor;">
+    <div class="rounded-3 p-4 p-md-5 mb-3" style="@headerStyle">
+        <div class="d-flex flex-column flex-md-row align-items-md-center gap-3">
+            <partial name="_BrandLogo" model="@(new BrandLogoViewModel { Name = Model.Name, LogoPath = Model.LogoPath, Size = 96, Color = Model.SecondaryColor })" />
+            <div class="flex-grow-1">
+                <h1 class="mb-1">@Model.Name <partial name="_VerifiedBadge" model="Model.IsVerified" /></h1>
+                @if (!string.IsNullOrEmpty(Model.Tagline))
+                {
+                    <p class="lead mb-1">@Model.Tagline</p>
+                }
+                <span class="badge bg-light text-dark">@Model.CategoryName</span>
+            </div>
+            <div class="d-flex gap-2">
+                @if (Model.IsOwner)
+                {
+                    <a asp-action="Edit" asp-route-id="@Model.BrandId" class="btn btn-light btn-sm">Edit page</a>
+                }
+                else
+                {
+                    @* R20: report link (hidden for guests by the partial, and for the brand's own owner here). *@
+                    <partial name="_ReportBrandLink" model="Model.BrandId" />
+                }
+            </div>
+        </div>
+    </div>
+
+    <ul class="nav nav-tabs mb-3" id="brandTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="about-tab" data-bs-toggle="tab" data-bs-target="#about" type="button" role="tab" aria-controls="about" aria-selected="true">About</button>
+        </li>
+        @* Tabs for R3 (Products, Collections), R4 (Campaigns) and R5 (Events) go here. *@
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="contact-tab" data-bs-toggle="tab" data-bs-target="#contact" type="button" role="tab" aria-controls="contact" aria-selected="false">Contact</button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="brandTabsContent">
+        <div class="tab-pane fade show active" id="about" role="tabpanel" aria-labelledby="about-tab">
+            <div class="card">
+                <div class="card-body">
+                    @if (!string.IsNullOrEmpty(Model.Description))
+                    {
+                        <p class="fw-semibold">@Model.Description</p>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.About))
+                    {
+                        @* Plain text with line breaks kept; Razor encodes the content. *@
+                        <p style="white-space:pre-line;">@Model.About</p>
+                    }
+                    else if (string.IsNullOrEmpty(Model.Description))
+                    {
+                        <p class="text-muted mb-0">This brand has not added an introduction yet.</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @* Tab panes for R3-R5 go here. *@
+
+        <div class="tab-pane fade" id="contact" role="tabpanel" aria-labelledby="contact-tab">
+            <div class="card">
+                <div class="card-body">
+                    @{
+                        var hasContact = !string.IsNullOrEmpty(Model.ContactEmail) || !string.IsNullOrEmpty(Model.ContactPhone)
+                                         || !string.IsNullOrEmpty(Model.WebsiteUrl) || Model.SocialLinks.Count > 0;
+                    }
+                    @if (!hasContact)
+                    {
+                        <p class="text-muted mb-0">No contact details yet.</p>
+                    }
+                    else
+                    {
+                        <dl class="row mb-0">
+                            @if (!string.IsNullOrEmpty(Model.ContactEmail))
+                            {
+                                <dt class="col-sm-3">Email</dt>
+                                <dd class="col-sm-9"><a href="mailto:@Model.ContactEmail">@Model.ContactEmail</a></dd>
+                            }
+                            @if (!string.IsNullOrEmpty(Model.ContactPhone))
+                            {
+                                <dt class="col-sm-3">Phone</dt>
+                                <dd class="col-sm-9">@Model.ContactPhone</dd>
+                            }
+                            @if (!string.IsNullOrEmpty(Model.WebsiteUrl))
+                            {
+                                <dt class="col-sm-3">Website</dt>
+                                <dd class="col-sm-9"><a href="@Model.WebsiteUrl" target="_blank" rel="noopener noreferrer nofollow">@Model.WebsiteUrl</a></dd>
+                            }
+                            @if (Model.SocialLinks.Count > 0)
+                            {
+                                <dt class="col-sm-3">Social</dt>
+                                <dd class="col-sm-9 d-flex flex-wrap gap-2">
+                                    @foreach (var link in Model.SocialLinks)
+                                    {
+                                        <a href="@link.Url" target="_blank" rel="noopener noreferrer nofollow" class="btn btn-sm brand-btn-outline">@link.Label</a>
+                                    }
+                                </dd>
+                            }
+                        </dl>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Open the tab named in the URL hash (e.g. /BrandPage/Details/1#products), so links can target a tab.
+        (function () {
+            var hash = window.location.hash;
+            if (!hash) return;
+            var trigger = document.querySelector('#brandTabs button[data-bs-target="' + CSS.escape(hash) + '"]');
+            if (trigger) bootstrap.Tab.getOrCreateInstance(trigger).show();
+        })();
+    </script>
+}

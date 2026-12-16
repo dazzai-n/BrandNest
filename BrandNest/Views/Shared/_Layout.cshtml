@@ -86,6 +86,8 @@
             }
             @if (User.IsInRole("BrandOwner"))
             {
+                @* R2: brand owner's brands hub (create brands, edit pages). *@
+                <li><a class="dropdown-item" asp-area="" asp-controller="BrandPage" asp-action="Mine">My Brands</a></li>
                 <li><a class="dropdown-item" asp-area="" asp-controller="InfluencerMatch" asp-action="Match">Find Influencer Matches</a></li>
                 <li><hr class="dropdown-divider" /></li>
             }
