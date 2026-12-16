@@ -1,0 +1,72 @@
+@model BrandNest.ViewModels.PromotionFormViewModel
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Add Promotion" : "Edit Promotion";
+    ViewData["ActivePage"] = "MyBrands";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@Model.CampaignId">@Model.CampaignTitle</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@(isNew ? "Add promotion" : "Edit promotion")</li>
+    </ol>
+</nav>
+
+<h1 class="h2 mb-1">@(isNew ? "Add Promotion" : "Edit Promotion")</h1>
+<p class="text-muted mb-4">Campaign runs @Model.CampaignStart.ToString("yyyy-MM-dd") to @Model.CampaignEnd.ToString("yyyy-MM-dd"); the promotion must fit inside these dates.</p>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post" asp-action="@(isNew ? "AddPromotion" : "EditPromotion")" asp-route-id="@(isNew ? null : Model.Id)">
+                    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+                    <input type="hidden" asp-for="CampaignId" />
+                    <input type="hidden" asp-for="ConcurrencyToken" />
+
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label"></label>
+                        <input asp-for="Title" class="form-control" placeholder="e.g. Early bird discount" />
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="Code" class="form-label"></label>
+                            <input asp-for="Code" class="form-control text-uppercase" placeholder="Optional, e.g. WINTER20" />
+                            <span asp-validation-for="Code" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="DiscountPercent" class="form-label"></label>
+                            <input asp-for="DiscountPercent" type="number" min="1" max="90" class="form-control" placeholder="Optional" />
+                            <span asp-validation-for="DiscountPercent" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="ValidFrom" class="form-label"></label>
+                            <input asp-for="ValidFrom" type="date" class="form-control" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="ValidTo" class="form-label"></label>
+                            <input asp-for="ValidTo" type="date" class="form-control" />
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">@(isNew ? "Add promotion" : "Save promotion")</button>
+                    <a asp-action="Details" asp-route-id="@Model.CampaignId" class="btn btn-outline-secondary">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

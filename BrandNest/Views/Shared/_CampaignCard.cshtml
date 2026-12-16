@@ -1,0 +1,47 @@
+@model BrandNest.ViewModels.CampaignCardViewModel
+@* R4: campaign card used on the campaigns page and the brand page. *@
+@{ var showBrand = ViewData["ShowBrand"] as bool? ?? false; }
+<div class="card h-100 shadow-sm">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+            <span class="badge bg-info-subtle text-info-emphasis">@Model.Type</span>
+            @if (Model.IsUpcoming)
+            {
+                <span class="badge bg-warning text-dark">Starts @Model.StartDate.ToString("MMM d")</span>
+            }
+            else if (Model.Status != BrandNest.Models.CampaignStatus.Active)
+            {
+                <partial name="_CampaignStatusBadge" model="Model.Status" />
+            }
+            else
+            {
+                <span class="badge bg-success">Running</span>
+            }
+        </div>
+        <h3 class="h6 card-title mb-1">@Model.Title</h3>
+        @if (showBrand)
+        {
+            <div class="small mb-1">
+                <a asp-controller="BrandPage" asp-action="Details" asp-route-id="@Model.BrandId">@Model.BrandName</a>
+                <partial name="_VerifiedBadge" model="Model.BrandIsVerified" />
+                <span class="text-muted">· @Model.CategoryName</span>
+            </div>
+        }
+        <p class="small text-muted mb-2">@Model.StartDate.ToString("MMM d, yyyy") – @Model.EndDate.ToString("MMM d, yyyy")</p>
+        @if (!string.IsNullOrEmpty(Model.Description))
+        {
+            <p class="small mb-2">@(Model.Description.Length > 120 ? Model.Description[..120] + "…" : Model.Description)</p>
+        }
+        @if (Model.BestDiscountPercent.HasValue)
+        {
+            <span class="badge bg-danger">Up to @Model.BestDiscountPercent% off</span>
+        }
+        else if (Model.PromotionCount > 0)
+        {
+            <span class="badge bg-danger-subtle text-danger-emphasis">@Model.PromotionCount offer(s)</span>
+        }
+    </div>
+    <div class="card-footer bg-transparent border-0 pt-0">
+        <a asp-controller="Campaign" asp-action="Details" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary w-100">View campaign</a>
+    </div>
+</div>

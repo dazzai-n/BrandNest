@@ -1,0 +1,76 @@
+@model BrandNest.ViewModels.CampaignBrowseViewModel
+@using BrandNest.Models
+@{
+    ViewData["Title"] = "Active Campaigns";
+    ViewData["ActivePage"] = "Campaigns";
+    var f = Model.Filter;
+    var r = Model.Results;
+    string PageUrl(int page) => Url.Action("Index", new { Keyword = f.Keyword, Type = f.Type, CategoryId = f.CategoryId, Page = page })!;
+}
+
+<h1 class="mb-1">Active Campaigns</h1>
+<p class="text-muted mb-3">Launches, seasonal events, discounts and awareness campaigns running now or starting soon.</p>
+
+<form method="get" asp-action="Index" class="card card-body mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label for="Keyword" class="form-label small mb-1">Search</label>
+            <input id="Keyword" name="Keyword" value="@f.Keyword" maxlength="100" class="form-control" placeholder="Campaign or brand name" />
+        </div>
+        <div class="col-md-3">
+            <label for="Type" class="form-label small mb-1">Type</label>
+            <select id="Type" name="Type" class="form-select">
+                <option value="">All types</option>
+                @foreach (var t in Enum.GetValues<CampaignType>())
+                {
+                    <option value="@t" selected="@(f.Type == t)">@t</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label for="CategoryId" class="form-label small mb-1">Category</label>
+            <select id="CategoryId" name="CategoryId" class="form-select">
+                <option value="">All categories</option>
+                @foreach (var c in Model.Categories)
+                {
+                    <option value="@c.Id" selected="@(f.CategoryId == c.Id)">@c.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-1 d-grid">
+            <button type="submit" class="btn btn-primary">Go</button>
+        </div>
+    </div>
+    <div class="text-end small mt-2"><a asp-action="Index">Clear filters</a></div>
+</form>
+
+@if (r.Items.Count == 0)
+{
+    <p class="text-center text-muted py-5">No active campaigns match your filters.</p>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var c in r.Items)
+        {
+            <div class="col-md-6 col-lg-4">
+                <partial name="_CampaignCard" model="c" view-data="@(new ViewDataDictionary(ViewData) { ["ShowBrand"] = true })" />
+            </div>
+        }
+    </div>
+
+    @if (r.TotalPages > 1)
+    {
+        <nav class="mt-4" aria-label="Campaign pages">
+            <ul class="pagination justify-content-center">
+                <li class="page-item @(r.HasPreviousPage ? "" : "disabled")"><a class="page-link" href="@PageUrl(r.PageNumber - 1)">Previous</a></li>
+                @for (var i = Math.Max(1, r.PageNumber - 2); i <= Math.Min(r.TotalPages, r.PageNumber + 2); i++)
+                {
+                    <li class="page-item @(i == r.PageNumber ? "active" : "")"><a class="page-link" href="@PageUrl(i)">@i</a></li>
+                }
+                <li class="page-item @(r.HasNextPage ? "" : "disabled")"><a class="page-link" href="@PageUrl(r.PageNumber + 1)">Next</a></li>
+            </ul>
+        </nav>
+    }
+    <p class="text-center text-muted small">@r.TotalCount campaign(s)</p>
+}

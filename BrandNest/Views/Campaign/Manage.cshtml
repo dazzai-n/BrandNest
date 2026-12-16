@@ -1,0 +1,54 @@
+@model BrandNest.ViewModels.CampaignManageViewModel
+@{
+    ViewData["Title"] = $"Campaigns – {Model.BrandName}";
+    ViewData["ActivePage"] = "MyBrands";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="BrandPage" asp-action="Mine">My Brands</a></li>
+        <li class="breadcrumb-item"><a asp-controller="BrandPage" asp-action="Details" asp-route-id="@Model.BrandId">@Model.BrandName</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Campaigns</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h2 mb-0">Campaigns</h1>
+    <a asp-action="Create" asp-route-brandId="@Model.BrandId" class="btn btn-primary">+ New campaign</a>
+</div>
+
+@if (Model.Campaigns.Count == 0)
+{
+    <div class="card"><div class="card-body text-center text-muted py-5">
+        No campaigns yet. <a asp-action="Create" asp-route-brandId="@Model.BrandId">Plan your first campaign</a>.
+    </div></div>
+}
+else
+{
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Title</th><th>Type</th><th>Status</th><th>Dates</th><th class="text-center">Promotions</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var c in Model.Campaigns)
+                    {
+                        <tr>
+                            <td><a asp-action="Details" asp-route-id="@c.Id">@c.Title</a></td>
+                            <td>@c.Type</td>
+                            <td><partial name="_CampaignStatusBadge" model="c.Status" /></td>
+                            <td class="small text-nowrap">@c.StartDate.ToString("yyyy-MM-dd") → @c.EndDate.ToString("yyyy-MM-dd")</td>
+                            <td class="text-center">@c.PromotionCount</td>
+                            <td class="text-end"><a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary">Open</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<div class="alert alert-light border small mt-3 mb-0">
+    <strong>How campaigns work:</strong> new campaigns are <em>Draft</em> (only you can see them). <em>Launch</em> makes a campaign
+    <em>Active</em> and visible to members. Mark it <em>Completed</em> when it ends (completed campaigns are kept for performance and ROI tracking),
+    or <em>Cancel</em> it. Only drafts can be deleted.
+</div>
