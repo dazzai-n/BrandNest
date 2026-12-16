@@ -439,3 +439,33 @@ Seed state used: Complaint 1 = member ? GadgetHub (FakeBrand, Open, only Submitt
 | M | Navbar "Brands" link and Home "Browse Brands" card | visible to guests and all roles | Passed (HTTP-level) |
 | N | Pagination links keep keyword/category/verified/sort | links built from the current filters (`DirUrl` helper) | Pass (code review) |
 | O | Rating filter/sort | not available: ratings come from R6 (teammate); placeholder text shown | Not run (depends on R6) |
+
+## R3 Brand Products & Collections (EXECUTED — real HTTP, curl with per-user cookie jars, anti-forgery tokens scraped per page; DB read back with the mysql client)
+
+| # | Test | Expected | Status |
+|---|---|---|---|
+| A | Seeder | Urban Threads 5, GadgetHub 5, Fresh Bites 4 products; 6 collections | Passed (HTTP-level) |
+| B | Brand page Products tab (Urban Threads) | "Products 5" badge; groups Essentials, Winter Drop, then "Other products" | Passed (HTTP-level) |
+| C | Guest `/Product/Browse` | 200, 14 products | Passed (HTTP-level) |
+| D | Browse `CategoryId=3` (Tech) | only GadgetHub's 5 products | Passed (HTTP-level) |
+| E | Browse price 30–50, price ascending | Office Snack Box, Boom Mini Speaker, Protein Box, 65W GaN Charger, FitBand Lite | Passed (HTTP-level) |
+| F | Browse keyword `kit` / brand name `gadget` | the two meal kits / all GadgetHub products | Passed (HTTP-level) |
+| G | Browse `MinPrice=-5` | filter ignored, 200 | Passed (HTTP-level) |
+| H | Guest product details (Pulse Smartwatch) | price $199.00, "More from Wearables", no Edit link | Passed (HTTP-level) |
+| I | `/Product/Details/9999` | 404 | Passed (HTTP-level) |
+| J | Manage own brand / owner2's brand / as Member / as guest | 200 / 404 / AccessDenied / Login | Passed (HTTP-level) |
+| K | Create product with another brand's collection | "Please choose one of this brand's collections." | Passed (HTTP-level) |
+| L | Create product with price -1 | "Price must be between 0 and 1,000,000." | Passed (HTTP-level) |
+| M | owner1 posts a product for GadgetHub | 404, nothing created | Passed (HTTP-level) |
+| N | Create valid product with PNG image and a collection | 302 to Manage; DB row with price 12.50, collection set, image under `/uploads/brands/1/` | Passed (HTTP-level) |
+| O | owner1 GET/POST Edit and POST Delete on an owner2 product | 404 for all three; product unchanged | Passed (HTTP-level) |
+| P | Edit own product to unavailable | DB updated; details page shows "Currently unavailable" | Passed (HTTP-level) |
+| Q | Delete own product | row deleted and its image file removed | Passed (HTTP-level) |
+| R | Create collection / duplicate name (different case) / empty name | "Collection created." / "This brand already has a collection with that name." / "Collection name is required." | Passed (HTTP-level) |
+| S | owner1 creates a collection for GadgetHub | 404 | Passed (HTTP-level) |
+| T | Rename collection to an existing name / to a new name | error message / 302 saved | Passed (HTTP-level) |
+| U | owner1 GET Edit / POST Delete on an owner2 collection | 404 | Passed (HTTP-level) |
+| V | Delete own collection "Essentials" | collection removed; its 2 products kept with `CollectionId = NULL` (restored afterwards) | Passed (HTTP-level) |
+| W | POST Delete without anti-forgery token | 400 | Passed (HTTP-level) |
+| X | Product image upload validation | same `ImageStorageService` checks as R2 tests J–L | Pass (code review) |
+| Y | Delete confirmation dialogs, "#products" tab link from product breadcrumb | works in the browser | Not run (requires browser) |

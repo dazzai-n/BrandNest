@@ -72,6 +72,14 @@ The `DbSeeder` runs automatically in Development and creates roles, categories, 
 - **Uploads**: JPG/PNG/WEBP only, max 2 MB, checked by extension, content type and file signature; saved as `wwwroot/uploads/brands/{brandId}/{guid}.ext` (git-ignored). A replaced or removed image is deleted only after the database save succeeds.
 - **Migration**: `AddBrandPages` creates `BrandPages` (unique `BrandId`, cascade-deleted with its brand).
 
+### R3: Brand Products & Collections
+- **Manage** (`/Product/Manage/{brandId}`, owner only; others get 404): table of the brand's products, list of collections with product counts, and an inline "New collection" form.
+- **Products** (`/Product/Create?brandId=`, `/Product/Edit/{id}`, `/Product/Delete/{id}` POST): name, description, price (0–1,000,000, USD), optional collection (must belong to the same brand), availability, image (same upload rules as R2). Max 500 products per brand. Deleting a product also deletes its image.
+- **Collections** (`/Product/CreateCollection` POST, `/Product/EditCollection/{id}`, `/Product/DeleteCollection/{id}` POST): names unique within a brand (case-insensitive), max 50 per brand. Deleting a collection keeps its products (`CollectionId` becomes null; the FK is `ON DELETE SET NULL`).
+- **Public**: brand page **Products** tab (grouped by collection, then "Other products") and **Collections** tab; product page (`/Product/Details/{id}`) with "More from this collection"; **Explore Products** (`/Product/Browse`) across brands by brand category, keyword (product or brand name), price range, sorting (newest, price, name) and paging.
+- Display only: no cart or checkout (out of scope in the SRS).
+- **Migration**: `AddProductsAndCollections` creates `Collections` and `Products`.
+
 ### R12: Influencer Discovery & Matching
 - **Influencer Directory** (`/InfluencerMatch`): Filterable, searchable, paginated list of influencer profiles with keyword, category, location, audience size, and budget filters. Sorting by audience, budget, name, or newest.
 - **Influencer Details** (`/InfluencerMatch/Details/{id}`): Full profile view with bio, audience info, budget range, and availability.
