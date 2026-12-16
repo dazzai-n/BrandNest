@@ -30,6 +30,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<BrandPage> BrandPages { get; set; }
     public DbSet<Collection> Collections { get; set; }
     public DbSet<Product> Products { get; set; }
+    public DbSet<Campaign> Campaigns { get; set; }
+    public DbSet<Promotion> Promotions { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -258,6 +260,24 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
              .OnDelete(DeleteBehavior.SetNull);
 
             b.HasIndex(x => x.Price);
+        });
+
+        // R4: campaigns (Restrict from Brand, so campaign history used by R8/R10 is never cascade-deleted)
+        // and their promotions (deleted together with a Draft campaign).
+        modelBuilder.Entity<Campaign>(b =>
+        {
+            b.HasOne(x => x.Brand)
+             .WithMany()
+             .HasForeignKey(x => x.BrandId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            b.HasMany(x => x.Promotions)
+             .WithOne(x => x.Campaign)
+             .HasForeignKey(x => x.CampaignId)
+             .OnDelete(DeleteBehavior.Cascade);
+
+            b.HasIndex(x => x.Status);
+            b.Property(x => x.ConcurrencyToken).IsConcurrencyToken();
         });
     }
 }
