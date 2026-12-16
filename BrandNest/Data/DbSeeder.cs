@@ -94,8 +94,9 @@ public static class DbSeeder
 
             var gadgetHub = await context.Brands.FirstOrDefaultAsync(b => b.Name == "GadgetHub");
             if (gadgetHub == null)
-            {
-                context.Brands.Add(new Brand
+            {   
+                gadgetHub = new Brand
+                
                 {
                     Name = "GadgetHub",
                     Description = "Consumer electronics and accessories.",
@@ -103,7 +104,8 @@ public static class DbSeeder
                     CategoryId = techCat.Id,
                     OwnerId = brandOwner2.Id,
                     CollaborationBudget = 3000m
-                });
+                };
+                context.Brands.Add(gadgetHub);
             }
             else if (gadgetHub.CollaborationBudget == null)
             {
