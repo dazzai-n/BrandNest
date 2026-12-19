@@ -48,6 +48,7 @@ builder.Services.AddScoped<IComplaintService, ComplaintService>();
 builder.Services.AddScoped<IImageStorageService, ImageStorageService>();
 builder.Services.AddScoped<IBrandPageService, BrandPageService>();
 builder.Services.AddScoped<IBrandDirectoryService, BrandDirectoryService>();
+builder.Services.AddScoped<IProductService, ProductService>();
 
 var app = builder.Build();
 

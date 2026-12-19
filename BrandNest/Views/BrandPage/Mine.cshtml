@@ -42,7 +42,8 @@ else
                         <div class="d-flex flex-wrap gap-2">
                             <a asp-action="Details" asp-route-id="@brand.BrandId" class="btn btn-sm btn-outline-primary">View page</a>
                             <a asp-action="Edit" asp-route-id="@brand.BrandId" class="btn btn-sm btn-outline-secondary">Edit page</a>
-                            @* Management links for R3-R5 are added here as those features are built. *@
+                            <a asp-controller="Product" asp-action="Manage" asp-route-id="@brand.BrandId" class="btn btn-sm btn-outline-secondary">Products</a>
+                            @* Management links for R4-R5 are added here as those features are built. *@
                         </div>
                     </div>
                 </div>

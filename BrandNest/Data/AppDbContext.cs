@@ -28,6 +28,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Complaint> Complaints { get; set; }
     public DbSet<ComplaintEvent> ComplaintEvents { get; set; }
     public DbSet<BrandPage> BrandPages { get; set; }
+    public DbSet<Collection> Collections { get; set; }
+    public DbSet<Product> Products { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -229,6 +231,33 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
              .OnDelete(DeleteBehavior.Cascade);
 
             b.HasIndex(x => x.BrandId).IsUnique();
+        });
+
+        // R3: products and collections. Brand links are Restrict (brand content is never cascade-deleted);
+        // deleting a collection keeps its products and only clears their CollectionId.
+        modelBuilder.Entity<Collection>(b =>
+        {
+            b.HasOne(x => x.Brand)
+             .WithMany()
+             .HasForeignKey(x => x.BrandId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            b.HasIndex(x => new { x.BrandId, x.Name }).IsUnique();
+        });
+
+        modelBuilder.Entity<Product>(b =>
+        {
+            b.HasOne(x => x.Brand)
+             .WithMany()
+             .HasForeignKey(x => x.BrandId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            b.HasOne(x => x.Collection)
+             .WithMany(c => c.Products)
+             .HasForeignKey(x => x.CollectionId)
+             .OnDelete(DeleteBehavior.SetNull);
+
+            b.HasIndex(x => x.Price);
         });
     }
 }

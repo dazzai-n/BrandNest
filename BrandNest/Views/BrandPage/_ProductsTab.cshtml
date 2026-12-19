@@ -1,0 +1,29 @@
+@model BrandNest.ViewModels.BrandPageViewModel
+@* R3: brand page Products tab, grouped by collection. *@
+@if (Model.IsOwner)
+{
+    <div class="text-end mb-2">
+        <a asp-controller="Product" asp-action="Manage" asp-route-id="@Model.BrandId" class="btn btn-sm brand-btn-outline">Manage products</a>
+    </div>
+}
+@if (Model.Catalog.TotalProducts == 0)
+{
+    <div class="card"><div class="card-body text-muted">No products yet.</div></div>
+}
+else
+{
+    @foreach (var group in Model.Catalog.Groups)
+    {
+        <h2 class="h5 mt-2 mb-1">@group.Name</h2>
+        @if (!string.IsNullOrEmpty(group.Description))
+        {
+            <p class="small text-muted mb-2">@group.Description</p>
+        }
+        <div class="row g-3 mb-4">
+            @foreach (var product in group.Products)
+            {
+                <div class="col-6 col-md-4 col-lg-3"><partial name="_ProductCard" model="product" /></div>
+            }
+        </div>
+    }
+}

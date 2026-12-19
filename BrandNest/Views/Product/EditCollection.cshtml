@@ -1,0 +1,42 @@
+@model BrandNest.ViewModels.CollectionFormViewModel
+@{
+    ViewData["Title"] = "Edit Collection";
+    ViewData["ActivePage"] = "MyBrands";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="BrandPage" asp-action="Mine">My Brands</a></li>
+        <li class="breadcrumb-item"><a asp-action="Manage" asp-route-id="@Model.BrandId">@Model.BrandName products</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Edit collection</li>
+    </ol>
+</nav>
+
+<h1 class="h2 mb-4">Edit Collection</h1>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-body">
+                <form method="post" asp-action="EditCollection" asp-route-id="@Model.Id">
+                    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                    <a asp-action="Manage" asp-route-id="@Model.BrandId" class="btn btn-outline-secondary">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

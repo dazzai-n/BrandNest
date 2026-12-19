@@ -1,0 +1,83 @@
+@model BrandNest.ViewModels.ProductFormViewModel
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Add Product" : "Edit Product";
+    ViewData["ActivePage"] = "MyBrands";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="BrandPage" asp-action="Mine">My Brands</a></li>
+        <li class="breadcrumb-item"><a asp-action="Manage" asp-route-id="@Model.BrandId">@Model.BrandName products</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@(isNew ? "Add product" : Model.Name)</li>
+    </ol>
+</nav>
+
+<h1 class="h2 mb-4">@(isNew ? "Add Product" : "Edit Product")</h1>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post" asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.Id)" enctype="multipart/form-data">
+                    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+                    <input type="hidden" asp-for="BrandId" />
+
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="Price" class="form-label">Price (USD)</label>
+                            <input asp-for="Price" type="number" step="0.01" min="0" max="1000000" class="form-control" />
+                            <span asp-validation-for="Price" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="CollectionId" class="form-label"></label>
+                            <select asp-for="CollectionId" class="form-select" asp-items="@(new SelectList(Model.Collections, "Id", "Name"))">
+                                <option value="">— No collection —</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Image" class="form-label">Image</label>
+                        @if (!string.IsNullOrEmpty(Model.CurrentImagePath))
+                        {
+                            <div class="mb-2 d-flex align-items-center gap-3">
+                                <img src="@Model.CurrentImagePath" alt="Current image" class="rounded border" style="width:80px;height:80px;object-fit:cover;" />
+                                <div class="form-check">
+                                    <input asp-for="RemoveImage" class="form-check-input" />
+                                    <label asp-for="RemoveImage" class="form-check-label">Remove image</label>
+                                </div>
+                            </div>
+                        }
+                        <input asp-for="Image" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+                        <div class="form-text">JPG, PNG or WEBP, max 2 MB.</div>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input asp-for="IsAvailable" class="form-check-input" />
+                        <label asp-for="IsAvailable" class="form-check-label"></label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">@(isNew ? "Add product" : "Save product")</button>
+                    <a asp-action="Manage" asp-route-id="@Model.BrandId" class="btn btn-outline-secondary">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

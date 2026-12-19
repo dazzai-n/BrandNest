@@ -18,11 +18,13 @@ public class BrandPageService : IBrandPageService
 {
     private readonly AppDbContext _context;
     private readonly IImageStorageService _images;
+    private readonly IProductService _productService;
 
-    public BrandPageService(AppDbContext context, IImageStorageService images)
+    public BrandPageService(AppDbContext context, IImageStorageService images, IProductService productService)
     {
         _context = context;
         _images = images;
+        _productService = productService;
     }
 
     public async Task<List<CategoryOptionViewModel>> GetCategoriesAsync()
@@ -259,6 +261,9 @@ public class BrandPageService : IBrandPageService
         AddLink(vm, "X", page.XUrl);
         AddLink(vm, "YouTube", page.YouTubeUrl);
         AddLink(vm, "TikTok", page.TikTokUrl);
+
+        // Tabs contributed by the other brand features.
+        vm.Catalog = await _productService.GetBrandCatalogAsync(brandId); // R3
 
         return vm;
     }
