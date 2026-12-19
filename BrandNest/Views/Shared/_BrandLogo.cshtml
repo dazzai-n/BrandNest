@@ -1,0 +1,17 @@
+@model BrandNest.ViewModels.BrandLogoViewModel
+@* R2: brand logo, or the brand's initials on its primary colour when no logo was uploaded. *@
+@{
+    var color = BrandNest.ViewModels.BrandColors.SafeOrDefault(Model.Color, BrandNest.ViewModels.BrandColors.DefaultPrimary);
+    var text = BrandNest.ViewModels.BrandColors.ContrastText(color);
+}
+@if (!string.IsNullOrEmpty(Model.LogoPath))
+{
+    <img src="@Model.LogoPath" alt="@Model.Name logo" class="rounded-circle border bg-white flex-shrink-0"
+         style="width:@(Model.Size)px;height:@(Model.Size)px;object-fit:cover;" />
+}
+else
+{
+    <span class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0"
+          style="width:@(Model.Size)px;height:@(Model.Size)px;background:@color;color:@text;font-size:@(Model.Size * 10 / 26)px;"
+          aria-hidden="true">@BrandNest.ViewModels.BrandColors.Initials(Model.Name)</span>
+}

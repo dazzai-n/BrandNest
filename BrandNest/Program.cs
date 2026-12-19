@@ -45,6 +45,8 @@ builder.Services.AddScoped<IProposalService, ProposalService>();
 builder.Services.AddScoped<ICollaborationService, CollaborationService>();
 builder.Services.AddScoped<IVerificationService, VerificationService>();
 builder.Services.AddScoped<IComplaintService, ComplaintService>();
+builder.Services.AddScoped<IImageStorageService, ImageStorageService>();
+builder.Services.AddScoped<IBrandPageService, BrandPageService>();
 
 var app = builder.Build();
 

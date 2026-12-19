@@ -1,0 +1,52 @@
+@model List<BrandNest.ViewModels.MyBrandItemViewModel>
+@{
+    ViewData["Title"] = "My Brands";
+    ViewData["ActivePage"] = "MyBrands";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="mb-0">My Brands</h1>
+    <a asp-action="Create" class="btn btn-primary">+ New brand</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <p class="text-muted mb-3">You have not created any brands yet.</p>
+            <a asp-action="Create" class="btn btn-primary">Create your first brand</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var brand in Model)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-2">
+                            <partial name="_BrandLogo" model="@(new BrandNest.ViewModels.BrandLogoViewModel { Name = brand.Name, LogoPath = brand.LogoPath, Size = 48 })" />
+                            <div class="ms-3">
+                                <h5 class="mb-0">@brand.Name <partial name="_VerifiedBadge" model="brand.IsVerified" /></h5>
+                                <small class="text-muted">@brand.CategoryName</small>
+                            </div>
+                        </div>
+                        @if (!string.IsNullOrEmpty(brand.Tagline))
+                        {
+                            <p class="small text-muted mb-0">@brand.Tagline</p>
+                        }
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <div class="d-flex flex-wrap gap-2">
+                            <a asp-action="Details" asp-route-id="@brand.BrandId" class="btn btn-sm btn-outline-primary">View page</a>
+                            <a asp-action="Edit" asp-route-id="@brand.BrandId" class="btn btn-sm btn-outline-secondary">Edit page</a>
+                            @* Management links for R3-R5 are added here as those features are built. *@
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
