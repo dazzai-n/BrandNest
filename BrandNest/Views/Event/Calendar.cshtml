@@ -1,0 +1,69 @@
+@model BrandNest.ViewModels.EventCalendarViewModel
+@{
+    ViewData["Title"] = $"Events calendar – {Model.FirstOfMonth:MMMM yyyy}";
+    ViewData["ActivePage"] = "Events";
+    string MonthUrl(DateTime d) => Url.Action("Calendar", new { year = d.Year, month = d.Month, brandId = Model.BrandId })!;
+    string[] dayNames = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="mb-0 h2">@Model.FirstOfMonth.ToString("MMMM yyyy")</h1>
+        <div class="text-muted">
+            @if (Model.BrandId.HasValue)
+            {
+                <text>Events of <a asp-controller="BrandPage" asp-action="Details" asp-route-id="@Model.BrandId" asp-fragment="events">@Model.BrandName</a> · </text>
+                <a asp-action="Calendar" asp-route-year="@Model.Year" asp-route-month="@Model.Month">show all brands</a>
+            }
+            else
+            {
+                <text>Events of all brands</text>
+            }
+            · @Model.EventCount event(s) this month
+        </div>
+    </div>
+    <div class="btn-group">
+        <a href="@MonthUrl(Model.PreviousMonth)" class="btn btn-outline-secondary">‹ @Model.PreviousMonth.ToString("MMM")</a>
+        <a href="@MonthUrl(DateTime.Today)" class="btn btn-outline-secondary">Today</a>
+        <a href="@MonthUrl(Model.NextMonth)" class="btn btn-outline-secondary">@Model.NextMonth.ToString("MMM") ›</a>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-bordered mb-0" style="table-layout:fixed;min-width:700px;">
+        <thead class="table-light">
+            <tr>
+                @foreach (var d in dayNames)
+                {
+                    <th class="text-center small">@d</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var week in Model.Weeks)
+            {
+                <tr style="height:110px;">
+                    @foreach (var day in week)
+                    {
+                        <td class="align-top p-1 @(day.InMonth ? "" : "bg-light text-muted") @(day.IsToday ? "border-primary border-2" : "")">
+                            <div class="small fw-semibold @(day.IsToday ? "text-primary" : "")">@day.Date.Day</div>
+                            @foreach (var ev in day.Events.Take(3))
+                            {
+                                <a asp-action="Details" asp-route-id="@ev.Id"
+                                   class="d-block text-truncate small rounded px-1 mb-1 text-decoration-none @(ev.IsCancelled ? "bg-secondary-subtle text-decoration-line-through" : "bg-primary-subtle")"
+                                   title="@ev.Title (@ev.BrandName)">
+                                    @(ev.StartDate.Date == day.Date ? ev.StartDate.ToString("HH:mm") + " " : "")@ev.Title
+                                </a>
+                            }
+                            @if (day.Events.Count > 3)
+                            {
+                                <div class="small text-muted">+@(day.Events.Count - 3) more</div>
+                            }
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+<p class="small text-muted mt-2">Times are shown in site time. Scheduled events appear once they are published.</p>

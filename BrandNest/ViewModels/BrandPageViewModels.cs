@@ -146,6 +146,9 @@ public class BrandPageViewModel
     /// <summary>R4: Campaigns tab.</summary>
     public BrandCampaignsViewModel Campaigns { get; set; } = new();
 
+    /// <summary>R5: Events tab (timeline).</summary>
+    public BrandEventsViewModel Events { get; set; } = new();
+
     /// <summary>Readable text colour (white or near-black) on top of the primary colour.</summary>
     public string HeaderTextColor => BrandColors.ContrastText(PrimaryColor);
 

@@ -1,0 +1,12 @@
+@model BrandNest.Models.EventType
+@* R5: coloured badge for an event type. *@
+@{
+    var css = Model switch
+    {
+        BrandNest.Models.EventType.Launch => "bg-primary",
+        BrandNest.Models.EventType.Sale => "bg-danger",
+        BrandNest.Models.EventType.Announcement => "bg-info text-dark",
+        _ => "bg-secondary"
+    };
+}
+<span class="badge @css">@Model</span>

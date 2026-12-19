@@ -1,0 +1,82 @@
+@model BrandNest.ViewModels.EventDetailsViewModel
+@{
+    var e = Model.Event;
+    ViewData["Title"] = e.Title;
+    ViewData["ActivePage"] = Model.IsOwner ? "MyBrands" : "Events";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        @if (Model.IsOwner)
+        {
+            <li class="breadcrumb-item"><a asp-controller="BrandPage" asp-action="Mine">My Brands</a></li>
+            <li class="breadcrumb-item"><a asp-action="Manage" asp-route-id="@e.BrandId">@e.BrandName events</a></li>
+        }
+        else
+        {
+            <li class="breadcrumb-item"><a asp-action="Index">Events</a></li>
+            <li class="breadcrumb-item"><a asp-controller="BrandPage" asp-action="Details" asp-route-id="@e.BrandId" asp-fragment="events">@e.BrandName</a></li>
+        }
+        <li class="breadcrumb-item active" aria-current="page">@e.Title</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <partial name="_EventTypeBadge" model="e.Type" />
+                    @if (e.IsCancelled) { <span class="badge bg-dark">Cancelled</span> }
+                    @if (e.IsScheduled) { <span class="badge bg-warning text-dark">Scheduled · publishes @e.PublishAt!.Value.ToString("yyyy-MM-dd HH:mm")</span> }
+                    @if (e.IsPast && !e.IsCancelled) { <span class="badge bg-secondary">Past</span> }
+                </div>
+                <h1 class="h3 mb-1 @(e.IsCancelled ? "text-decoration-line-through" : "")">@e.Title</h1>
+                <p class="mb-3">
+                    by <a asp-controller="BrandPage" asp-action="Details" asp-route-id="@e.BrandId">@e.BrandName</a>
+                    <partial name="_VerifiedBadge" model="Model.BrandIsVerified" />
+                </p>
+                <dl class="row mb-3">
+                    <dt class="col-sm-3">When</dt>
+                    <dd class="col-sm-9">
+                        @e.StartDate.ToString("dddd, MMMM d, yyyy · HH:mm")
+                        @if (e.EndDate.HasValue)
+                        {
+                            <text> – @e.EndDate.Value.ToString(e.EndDate.Value.Date == e.StartDate.Date ? "HH:mm" : "dddd, MMMM d, yyyy · HH:mm")</text>
+                        }
+                    </dd>
+                    @if (!string.IsNullOrEmpty(e.Location))
+                    {
+                        <dt class="col-sm-3">Where</dt>
+                        <dd class="col-sm-9">@e.Location</dd>
+                    }
+                </dl>
+                @if (!string.IsNullOrEmpty(e.Description))
+                {
+                    <p style="white-space:pre-line;">@e.Description</p>
+                }
+                <a asp-action="Calendar" asp-route-year="@e.StartDate.Year" asp-route-month="@e.StartDate.Month" asp-route-brandId="@e.BrandId" class="btn btn-sm btn-outline-secondary">See in calendar</a>
+            </div>
+        </div>
+    </div>
+    @if (Model.IsOwner)
+    {
+        <div class="col-lg-4 mt-3 mt-lg-0">
+            <div class="card">
+                <div class="card-header">Owner actions</div>
+                <div class="card-body d-grid gap-2">
+                    @if (!e.IsCancelled)
+                    {
+                        <a asp-action="Edit" asp-route-id="@e.Id" class="btn btn-outline-secondary">Edit event</a>
+                        <form asp-action="Cancel" asp-route-id="@e.Id" method="post" class="d-grid" onsubmit="return confirm('Cancel this event? It stays visible, marked as cancelled.');">
+                            <button type="submit" class="btn btn-outline-warning">Cancel event</button>
+                        </form>
+                    }
+                    <form asp-action="Delete" asp-route-id="@e.Id" method="post" class="d-grid" onsubmit="return confirm('Delete this event permanently?');">
+                        <button type="submit" class="btn btn-outline-danger">Delete event</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+</div>

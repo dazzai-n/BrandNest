@@ -50,6 +50,7 @@ builder.Services.AddScoped<IBrandPageService, BrandPageService>();
 builder.Services.AddScoped<IBrandDirectoryService, BrandDirectoryService>();
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<ICampaignService, CampaignService>();
+builder.Services.AddScoped<IEventService, EventService>();
 
 var app = builder.Build();
 

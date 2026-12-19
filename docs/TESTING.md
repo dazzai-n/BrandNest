@@ -503,3 +503,35 @@ Seed state used: Complaint 1 = member ? GadgetHub (FakeBrand, Open, only Submitt
 | AA | Confirm dialogs on Complete/Cancel/Delete | shown in the browser | Not run (requires browser) |
 
 Test campaigns were deleted afterwards (9 seeded campaigns and 3 promotions remain).
+
+## R5 Brand Event & Announcement Management (EXECUTED — real HTTP, curl with per-user cookie jars, anti-forgery tokens scraped per page; DB read back with the mysql client; run on 2026-12-16)
+
+| # | Test | Expected | Status |
+|---|---|---|---|
+| A | Seeder | per brand: 1 past event, 1 upcoming event, 1 scheduled announcement (PublishAt in the future) | Passed (HTTP-level) |
+| B | Guest `/Event` | only published, upcoming, not-cancelled events in start order: Smartwatch Week Flash Sale, Winter Drop Sample Sale, Healthy January Kickoff | Passed (HTTP-level) |
+| C | Filter type Sale / category Food / `Type=xyz` | the two sales / Healthy January Kickoff / filter ignored, 200 | Passed (HTTP-level) |
+| D | Brand page Events tab (Urban Threads) | "Events 1" badge, upcoming Winter Drop Sample Sale, past Pop-up Store Opening; scheduled preview NOT shown | Passed (HTTP-level) |
+| E | Guest / owner2 open a scheduled event | 404 for both | Passed (HTTP-level) |
+| F | Owner opens own scheduled event / Manage | details show "Scheduled · publishes 2026-12-26 09:00"; Manage lists it | Passed (HTTP-level) |
+| G | Manage another owner's brand / as Member | 404 / AccessDenied | Passed (HTTP-level) |
+| H | Calendar, current month, all brands | "December 2026", "5 event(s) this month", 5 week rows, next link to 2027-01 | Passed (HTTP-level) |
+| I | Calendar `brandId=1` / `brandId=999` / `month=13` | only Urban Threads events / 404 / falls back to the current month | Passed (HTTP-level) |
+| J | Create with end before start / 200-day event / publish time after the event | "The end must be on or after the start." / "at most 90 days" / "The publish time must be before the event ends." | Passed (HTTP-level) |
+| K | owner2 creates an event for brand 1 | 404 | Passed (HTTP-level) |
+| L | Create a 3-day event | "Event published."; appears on 3 calendar days | Passed (HTTP-level) |
+| M | Location `<b>Shop</b>` | rendered encoded | Passed (HTTP-level) |
+| N | Create with Publish at tomorrow | "Event scheduled. It becomes public on …"; guest details 404 and not in the public list | Passed (HTTP-level) |
+| O | owner2 GET Edit / POST Cancel / POST Delete on owner1's event | 404 for all three | Passed (HTTP-level) |
+| P | Edit own event | title and type updated | Passed (HTTP-level) |
+| Q | Cancel; cancel again; edit the cancelled event | IsCancelled = 1; "This event is already cancelled."; "A cancelled event can no longer be edited." | Passed (HTTP-level) |
+| R | Cancelled event | details still public with a "Cancelled" badge; left out of the upcoming list | Passed (HTTP-level) |
+| S | POST Delete without anti-forgery token | 400 | Passed (HTTP-level) |
+| T | Delete own events | removed (9 seeded events remain) | Passed (HTTP-level) |
+| U | datetime-local inputs, confirm dialogs, calendar layout on mobile | work in the browser | Not run (requires browser) |
+
+### R1-R5 regression check (EXECUTED after R5)
+- inf3 (Beauty) FindBrands still shows "No matching brands found" (R12 test #30 unaffected by the new Fresh Bites brand); inf1 still finds Urban Threads.
+- Proposal/Mine, Collaboration/Mine, Verification/Mine (owner1), Verification/Queue and Complaint/Queue (admin), Complaint/Mine (member), InfluencerMatch (owner1) all return 200.
+- Brand page Report link (R20) shows for a member and is hidden for the brand's owner.
+- Guest navbar shows Brands, Products, Campaigns and Events. No `fail:` lines in the application log.

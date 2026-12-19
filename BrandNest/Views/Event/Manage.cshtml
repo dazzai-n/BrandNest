@@ -1,0 +1,65 @@
+@model BrandNest.ViewModels.EventManageViewModel
+@{
+    ViewData["Title"] = $"Events – {Model.BrandName}";
+    ViewData["ActivePage"] = "MyBrands";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="BrandPage" asp-action="Mine">My Brands</a></li>
+        <li class="breadcrumb-item"><a asp-controller="BrandPage" asp-action="Details" asp-route-id="@Model.BrandId">@Model.BrandName</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Events &amp; announcements</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h2 mb-0">Events &amp; Announcements</h1>
+    <div class="d-flex gap-2">
+        <a asp-action="Calendar" asp-route-brandId="@Model.BrandId" class="btn btn-outline-secondary">Calendar</a>
+        <a asp-action="Create" asp-route-brandId="@Model.BrandId" class="btn btn-primary">+ New event</a>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">Upcoming and scheduled (@Model.Upcoming.Count)</div>
+    <div class="card-body py-2">
+        @if (Model.Upcoming.Count == 0)
+        {
+            <p class="text-muted my-2">Nothing planned. <a asp-action="Create" asp-route-brandId="@Model.BrandId">Publish an event or announcement</a>.</p>
+        }
+        @foreach (var ev in Model.Upcoming)
+        {
+            <div class="d-flex justify-content-between align-items-center border-bottom">
+                <partial name="_EventItem" model="ev" />
+                <div class="text-nowrap ms-2">
+                    @if (!ev.IsCancelled)
+                    {
+                        <a asp-action="Edit" asp-route-id="@ev.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                    }
+                    <a asp-action="Details" asp-route-id="@ev.Id" class="btn btn-sm btn-outline-primary">Open</a>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@if (Model.Past.Count > 0)
+{
+    <div class="card">
+        <div class="card-header">Past (@Model.Past.Count)</div>
+        <div class="card-body py-2">
+            @foreach (var ev in Model.Past)
+            {
+                <div class="d-flex justify-content-between align-items-center border-bottom">
+                    <partial name="_EventItem" model="ev" />
+                    <a asp-action="Details" asp-route-id="@ev.Id" class="btn btn-sm btn-outline-primary ms-2">Open</a>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<div class="alert alert-light border small mt-3 mb-0">
+    Set <strong>Publish at</strong> to schedule an event: it stays hidden from members until that time.
+    A cancelled event stays on the timeline marked as cancelled; delete it to remove it completely.
+</div>
