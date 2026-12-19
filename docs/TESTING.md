@@ -419,3 +419,23 @@ Seed state used: Complaint 1 = member ? GadgetHub (FakeBrand, Open, only Submitt
 | Q | Tagline `Hi <script>alert(1)</script>` | rendered encoded (`&lt;script&gt;`) | Passed (HTTP-level) |
 | R | Light primary colour (#FFCC00) | header text switches to dark (#212529) for contrast | Passed (HTTP-level) |
 | S | Tabs (About / Contact) switch, `#contact` hash opens the Contact tab | works in the browser | Not run (requires browser) |
+
+## R1 Brand Directory & Discovery (EXECUTED — real HTTP, curl, guest and owner cookie jars; DB read back with the mysql client)
+
+| # | Test | Expected | Status |
+|---|---|---|---|
+| A | Guest opens `/BrandDirectory` | 200; all brands shown A-Z (Fresh Bites, GadgetHub, Urban Threads) | Passed (HTTP-level) |
+| B | Keyword `gadget` (name) | only GadgetHub | Passed (HTTP-level) |
+| C | Keyword `honest` (matches only GadgetHub's page tagline) | only GadgetHub | Passed (HTTP-level) |
+| D | Category chips | every category with its brand count (Beauty 0, Fashion 1, Food 1, Tech 1) | Passed (HTTP-level) |
+| E | `CategoryId=2` (Food) | only Fresh Bites | Passed (HTTP-level) |
+| F | Verified only | only Urban Threads | Passed (HTTP-level) |
+| G | Sort newest | highest Id first | Passed (HTTP-level) |
+| H | Sort verified first | Urban Threads first, then the rest A-Z | Passed (HTTP-level) |
+| I | Keyword with no match | "No brands match your search." with a "Show all brands" link | Passed (HTTP-level) |
+| J | 15 brands (11 temporary test brands created over HTTP) | page 1 shows 12 cards; page 2 shows 3 and "Showing 13–15 of 15 brands"; test brands deleted afterwards | Passed (HTTP-level) |
+| K | `Page=99` | clamped to the last page, 200 | Passed (HTTP-level) |
+| L | Keyword `<script>` | echoed encoded in the search box (`&lt;script&gt;`) | Passed (HTTP-level) |
+| M | Navbar "Brands" link and Home "Browse Brands" card | visible to guests and all roles | Passed (HTTP-level) |
+| N | Pagination links keep keyword/category/verified/sort | links built from the current filters (`DirUrl` helper) | Pass (code review) |
+| O | Rating filter/sort | not available: ratings come from R6 (teammate); placeholder text shown | Not run (depends on R6) |

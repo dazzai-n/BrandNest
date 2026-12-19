@@ -1,0 +1,25 @@
+@model BrandNest.ViewModels.BrandCardViewModel
+@* R1: one brand in the directory; links to the brand page (R2). *@
+<div class="card h-100 shadow-sm">
+    <div style="height:6px;background:@Model.PrimaryColor;" class="rounded-top"></div>
+    <div class="card-body">
+        <div class="d-flex align-items-center mb-2">
+            <partial name="_BrandLogo" model="@(new BrandLogoViewModel { Name = Model.Name, LogoPath = Model.LogoPath, Size = 48, Color = Model.PrimaryColor })" />
+            <div class="ms-3">
+                <h5 class="card-title mb-0">@Model.Name <partial name="_VerifiedBadge" model="Model.IsVerified" /></h5>
+                <span class="badge bg-secondary-subtle text-secondary-emphasis">@Model.CategoryName</span>
+            </div>
+        </div>
+        @if (!string.IsNullOrEmpty(Model.Tagline))
+        {
+            <p class="fst-italic small mb-1">@Model.Tagline</p>
+        }
+        @if (!string.IsNullOrEmpty(Model.Description))
+        {
+            <p class="card-text small text-muted mb-0">@(Model.Description.Length > 140 ? Model.Description[..140] + "…" : Model.Description)</p>
+        }
+    </div>
+    <div class="card-footer bg-transparent border-0 pt-0">
+        <a asp-controller="BrandPage" asp-action="Details" asp-route-id="@Model.BrandId" class="btn btn-sm btn-outline-primary w-100">View brand</a>
+    </div>
+</div>

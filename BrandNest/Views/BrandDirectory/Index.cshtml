@@ -1,0 +1,119 @@
+@model BrandNest.ViewModels.BrandDirectoryViewModel
+@{
+    ViewData["Title"] = "Brand Directory";
+    ViewData["ActivePage"] = "Brands";
+    var f = Model.Filter;
+    var r = Model.Results;
+
+    // Builds a directory URL that keeps the current filters and changes only what is passed in.
+    string DirUrl(int? categoryId = -1, int page = 1) => Url.Action("Index", new
+    {
+        Keyword = f.Keyword,
+        CategoryId = categoryId == -1 ? f.CategoryId : categoryId,
+        VerifiedOnly = f.VerifiedOnly ? true : (bool?)null,
+        SortBy = f.SortBy,
+        Page = page
+    })!;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="mb-0">Brand Directory</h1>
+    @if (User.IsInRole("BrandOwner"))
+    {
+        <a asp-controller="BrandPage" asp-action="Create" class="btn btn-outline-primary">+ Add your brand</a>
+    }
+</div>
+
+@* Category chips (the "categorized" directory). *@
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a href="@DirUrl(null)" class="btn btn-sm @(f.CategoryId is null or 0 ? "btn-dark" : "btn-outline-dark")">All <span class="badge bg-light text-dark">@Model.TotalBrands</span></a>
+    @foreach (var c in Model.Categories)
+    {
+        <a href="@DirUrl(c.CategoryId)" class="btn btn-sm @(f.CategoryId == c.CategoryId ? "btn-dark" : "btn-outline-dark")">
+            @c.Name <span class="badge bg-light text-dark">@c.BrandCount</span>
+        </a>
+    }
+</div>
+
+<form method="get" asp-action="Index" class="card card-body mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label for="Keyword" class="form-label small mb-1">Search</label>
+            <input id="Keyword" name="Keyword" value="@f.Keyword" class="form-control" maxlength="100" placeholder="Brand name, description or tagline" />
+        </div>
+        <div class="col-md-3">
+            <label for="CategoryId" class="form-label small mb-1">Category</label>
+            <select id="CategoryId" name="CategoryId" class="form-select">
+                <option value="">All categories</option>
+                @foreach (var c in Model.Categories)
+                {
+                    <option value="@c.CategoryId" selected="@(f.CategoryId == c.CategoryId)">@c.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label for="SortBy" class="form-label small mb-1">Sort by</label>
+            <select id="SortBy" name="SortBy" class="form-select">
+                <option value="name" selected="@(f.SortBy is null or "name")">Name (A-Z)</option>
+                <option value="newest" selected="@(f.SortBy == "newest")">Newest</option>
+                <option value="verified" selected="@(f.SortBy == "verified")">Verified first</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" id="VerifiedOnly" name="VerifiedOnly" value="true" checked="@f.VerifiedOnly" />
+                <label class="form-check-label" for="VerifiedOnly">Verified only</label>
+            </div>
+        </div>
+        <div class="col-md-1 d-grid">
+            <button type="submit" class="btn btn-primary">Go</button>
+        </div>
+    </div>
+    <div class="d-flex justify-content-between mt-2 small">
+        @* R6 (Ratings & Reviews) is a teammate's feature; rating filter/sort is added once it exists. *@
+        <span class="text-muted">Rating filter will be available once brand reviews (R6) are added.</span>
+        <a asp-action="Index">Clear filters</a>
+    </div>
+</form>
+
+@if (r.Items.Count == 0)
+{
+    <div class="text-center py-5">
+        <p class="text-muted mb-2">No brands match your search.</p>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Show all brands</a>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var brand in r.Items)
+        {
+            <div class="col-sm-6 col-lg-4">
+                <partial name="_BrandCard" model="brand" />
+            </div>
+        }
+    </div>
+
+    @if (r.TotalPages > 1)
+    {
+        <nav aria-label="Brand directory pages" class="mt-4">
+            <ul class="pagination justify-content-center">
+                <li class="page-item @(r.HasPreviousPage ? "" : "disabled")">
+                    <a class="page-link" href="@DirUrl(page: r.PageNumber - 1)">Previous</a>
+                </li>
+                @for (var i = Math.Max(1, r.PageNumber - 2); i <= Math.Min(r.TotalPages, r.PageNumber + 2); i++)
+                {
+                    <li class="page-item @(i == r.PageNumber ? "active" : "")">
+                        <a class="page-link" href="@DirUrl(page: i)">@i</a>
+                    </li>
+                }
+                <li class="page-item @(r.HasNextPage ? "" : "disabled")">
+                    <a class="page-link" href="@DirUrl(page: r.PageNumber + 1)">Next</a>
+                </li>
+            </ul>
+        </nav>
+    }
+    <p class="text-center text-muted small">
+        Showing @((r.PageNumber - 1) * r.PageSize + 1)–@Math.Min(r.PageNumber * r.PageSize, r.TotalCount) of @r.TotalCount brands
+    </p>
+}

@@ -58,6 +58,12 @@ The `DbSeeder` runs automatically in Development and creates roles, categories, 
 
 ## Features Implemented
 
+### R1: Brand Directory & Discovery
+- **Directory** (`/BrandDirectory`, everyone incl. guests): category chips with brand counts, keyword search (brand name, description, page tagline), category filter, "verified only" filter, sorting (name A-Z, newest, verified first) and pagination (12 per page, out-of-range pages clamped). Filters are a GET form, so results can be bookmarked.
+- **Brand cards** show logo (or initials), name, verified badge, category, tagline and a short description, and link to the brand page (R2).
+- **Rating filter**: ratings belong to R6 (Ratings & Reviews, a teammate's feature). `BrandDirectoryService` documents where to add an average-rating column, rating sort and minimum-rating filter once R6 exists.
+- No migration (uses `Brands`, `Categories` and R2's `BrandPages`).
+
 ### R2: Customizable Brand Identity Pages
 - **My Brands** (`/BrandPage/Mine`, BrandOwner): the owner's brands hub with links to view and edit each brand's page.
 - **Create Brand** (`/BrandPage/Create`, BrandOwner): name (unique, case-insensitive), category and short description. The brand starts unverified (verification only through R19) and gets an empty page in the same save.
