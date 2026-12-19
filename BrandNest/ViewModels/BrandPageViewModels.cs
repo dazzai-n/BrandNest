@@ -143,6 +143,9 @@ public class BrandPageViewModel
     /// <summary>R3: Products and Collections tabs.</summary>
     public BrandCatalogViewModel Catalog { get; set; } = new();
 
+    /// <summary>R4: Campaigns tab.</summary>
+    public BrandCampaignsViewModel Campaigns { get; set; } = new();
+
     /// <summary>Readable text colour (white or near-black) on top of the primary colour.</summary>
     public string HeaderTextColor => BrandColors.ContrastText(PrimaryColor);
 

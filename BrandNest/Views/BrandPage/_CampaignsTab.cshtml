@@ -1,0 +1,32 @@
+@model BrandNest.ViewModels.BrandPageViewModel
+@* R4: brand page Campaigns tab (running/upcoming, then recently completed). *@
+@if (Model.IsOwner)
+{
+    <div class="text-end mb-2">
+        <a asp-controller="Campaign" asp-action="Manage" asp-route-id="@Model.BrandId" class="btn btn-sm brand-btn-outline">Manage campaigns</a>
+    </div>
+}
+<h2 class="h5 mb-3">Current campaigns</h2>
+@if (Model.Campaigns.Current.Count == 0)
+{
+    <div class="card mb-4"><div class="card-body text-muted">No active campaigns right now.</div></div>
+}
+else
+{
+    <div class="row g-3 mb-4">
+        @foreach (var c in Model.Campaigns.Current)
+        {
+            <div class="col-md-6 col-lg-4"><partial name="_CampaignCard" model="c" /></div>
+        }
+    </div>
+}
+@if (Model.Campaigns.Past.Count > 0)
+{
+    <h2 class="h5 mb-3">Past campaigns</h2>
+    <div class="row g-3">
+        @foreach (var c in Model.Campaigns.Past)
+        {
+            <div class="col-md-6 col-lg-4"><partial name="_CampaignCard" model="c" /></div>
+        }
+    </div>
+}

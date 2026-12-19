@@ -45,7 +45,11 @@
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="collections-tab" data-bs-toggle="tab" data-bs-target="#collections" type="button" role="tab" aria-controls="collections" aria-selected="false">Collections</button>
         </li>
-        @* Tabs for R4 (Campaigns) and R5 (Events) go here. *@
+        @* R4 *@
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="campaigns-tab" data-bs-toggle="tab" data-bs-target="#campaigns" type="button" role="tab" aria-controls="campaigns" aria-selected="false">Campaigns <span class="badge bg-secondary-subtle text-secondary-emphasis">@Model.Campaigns.Current.Count</span></button>
+        </li>
+        @* Tab for R5 (Events) goes here. *@
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="contact-tab" data-bs-toggle="tab" data-bs-target="#contact" type="button" role="tab" aria-controls="contact" aria-selected="false">Contact</button>
         </li>
@@ -79,7 +83,11 @@
             <partial name="_CollectionsTab" model="Model" />
         </div>
 
-        @* Tab panes for R4-R5 go here. *@
+        <div class="tab-pane fade" id="campaigns" role="tabpanel" aria-labelledby="campaigns-tab">
+            <partial name="_CampaignsTab" model="Model" />
+        </div>
+
+        @* Tab pane for R5 goes here. *@
 
         <div class="tab-pane fade" id="contact" role="tabpanel" aria-labelledby="contact-tab">
             <div class="card">

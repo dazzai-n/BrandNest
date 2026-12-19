@@ -1,0 +1,12 @@
+@model BrandNest.Models.CampaignStatus
+@* R4: coloured badge for a campaign status. *@
+@{
+    var css = Model switch
+    {
+        BrandNest.Models.CampaignStatus.Draft => "bg-secondary",
+        BrandNest.Models.CampaignStatus.Active => "bg-success",
+        BrandNest.Models.CampaignStatus.Completed => "bg-primary",
+        _ => "bg-dark"
+    };
+}
+<span class="badge @css">@Model</span>

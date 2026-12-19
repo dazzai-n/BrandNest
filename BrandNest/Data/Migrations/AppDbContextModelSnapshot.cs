@@ -205,6 +205,57 @@ namespace BrandNest.Data.Migrations
                     b.ToTable("BrandPages");
                 });
 
+            modelBuilder.Entity("BrandNest.Models.Campaign", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<int>("BrandId")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ConcurrencyToken")
+                        .IsConcurrencyToken()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Goal")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BrandId");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("Campaigns");
+                });
+
             modelBuilder.Entity("BrandNest.Models.Category", b =>
                 {
                     b.Property<int>("Id")
@@ -650,6 +701,44 @@ namespace BrandNest.Data.Migrations
                     b.ToTable("Products");
                 });
 
+            modelBuilder.Entity("BrandNest.Models.Promotion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<int>("CampaignId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<int?>("DiscountPercent")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
+                    b.Property<DateTime>("ValidFrom")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("ValidTo")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CampaignId");
+
+                    b.ToTable("Promotions");
+                });
+
             modelBuilder.Entity("BrandNest.Models.ProposalNegotiationEntry", b =>
                 {
                     b.Property<int>("Id")
@@ -956,6 +1045,17 @@ namespace BrandNest.Data.Migrations
                     b.Navigation("Brand");
                 });
 
+            modelBuilder.Entity("BrandNest.Models.Campaign", b =>
+                {
+                    b.HasOne("BrandNest.Models.Brand", "Brand")
+                        .WithMany()
+                        .HasForeignKey("BrandId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Brand");
+                });
+
             modelBuilder.Entity("BrandNest.Models.Collaboration", b =>
                 {
                     b.HasOne("BrandNest.Models.CollaborationProposal", "Proposal")
@@ -1120,6 +1220,17 @@ namespace BrandNest.Data.Migrations
                     b.Navigation("Collection");
                 });
 
+            modelBuilder.Entity("BrandNest.Models.Promotion", b =>
+                {
+                    b.HasOne("BrandNest.Models.Campaign", "Campaign")
+                        .WithMany("Promotions")
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Campaign");
+                });
+
             modelBuilder.Entity("BrandNest.Models.ProposalNegotiationEntry", b =>
                 {
                     b.HasOne("BrandNest.Models.CollaborationProposal", "Proposal")
@@ -1233,6 +1344,11 @@ namespace BrandNest.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("BrandNest.Models.Campaign", b =>
+                {
+                    b.Navigation("Promotions");
                 });
 
             modelBuilder.Entity("BrandNest.Models.Collaboration", b =>

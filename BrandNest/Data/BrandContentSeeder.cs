@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace BrandNest.Data;
 
 /// <summary>
-/// Demo data for the brand-side features (R2 brand pages, R3 products and collections; later R4-R5 content).
+/// Demo data for the brand-side features (R2 brand pages, R3 products and collections, R4 campaigns; later R5 events).
 /// Called from DbSeeder in Development. Idempotent: it only creates missing rows and seeds a brand page
 /// only while it is still blank, so edits made through the app are never overwritten.
 /// </summary>
@@ -15,6 +15,76 @@ public static class BrandContentSeeder
     {
         await SeedBrandPagesAsync(context, owner2);
         await SeedCatalogAsync(context);
+        await SeedCampaignsAsync(context);
+    }
+
+    // ---- R4: campaigns and promotions ----------------------------------------------
+
+    /// <summary>
+    /// Per brand: one Active campaign with a promotion, one Draft and one Completed campaign (so R8/R10
+    /// have finished campaigns to work with). Only for a brand that has no campaigns yet.
+    /// </summary>
+    private static async Task SeedCampaignsAsync(AppDbContext context)
+    {
+        var today = DateTime.UtcNow.Date;
+
+        await SeedBrandCampaignsAsync(context, "Urban Threads", today,
+            active: ("Winter Drop Launch", CampaignType.Launch, "Sell out the Winter Drop collection within 4 weeks.",
+                     "Our heavyweight Winter Drop is here. Free shipping on all hoodies and vests while the launch runs."),
+            promo: ("Launch week discount", "WINTER15", 15),
+            draft: ("Spring Essentials", CampaignType.Seasonal, "Grow newsletter sign-ups by 500."),
+            completed: ("Back to School", CampaignType.Discount, "Increase student orders by 20%."));
+
+        await SeedBrandCampaignsAsync(context, "GadgetHub", today,
+            active: ("Smartwatch Week", CampaignType.Discount, "Sell 300 Pulse Smartwatches.",
+                     "Our biggest smartwatch discount of the year, plus a free strap with every watch."),
+            promo: ("Smartwatch deal", "PULSE20", 20),
+            draft: ("Earbuds Awareness", CampaignType.Awareness, "Reach 100k people with the AirBeat video."),
+            completed: ("Summer Tech Sale", CampaignType.Seasonal, "Clear 80% of summer stock."));
+
+        await SeedBrandCampaignsAsync(context, "Fresh Bites", today,
+            active: ("Healthy January", CampaignType.Awareness, "Get 1,000 people to try a snack box.",
+                     "Start the year right: first snack box at a special price."),
+            promo: ("First box offer", "FRESH10", 10),
+            draft: ("Meal Kit Launch", CampaignType.Launch, "200 meal-kit subscriptions in the first month."),
+            completed: ("Office Snack Trial", CampaignType.Discount, "Sign up 20 offices."));
+    }
+
+    private static async Task SeedBrandCampaignsAsync(AppDbContext context, string brandName, DateTime today,
+        (string Title, CampaignType Type, string Goal, string Description) active,
+        (string Title, string Code, int Discount) promo,
+        (string Title, CampaignType Type, string Goal) draft,
+        (string Title, CampaignType Type, string Goal) completed)
+    {
+        var brand = await context.Brands.FirstOrDefaultAsync(b => b.Name == brandName);
+        if (brand == null || await context.Campaigns.AnyAsync(c => c.BrandId == brand.Id)) return;
+
+        var running = new Campaign
+        {
+            BrandId = brand.Id, Title = active.Title, Type = active.Type, Status = CampaignStatus.Active,
+            Goal = active.Goal, Description = active.Description,
+            StartDate = today.AddDays(-7), EndDate = today.AddDays(21), CreatedAt = DateTime.UtcNow.AddDays(-10)
+        };
+        running.Promotions.Add(new Promotion
+        {
+            Title = promo.Title, Code = promo.Code, DiscountPercent = promo.Discount,
+            Description = "Use the code at checkout on the brand's store.",
+            ValidFrom = today.AddDays(-7), ValidTo = today.AddDays(7)
+        });
+
+        context.Campaigns.AddRange(
+            running,
+            new Campaign
+            {
+                BrandId = brand.Id, Title = draft.Title, Type = draft.Type, Status = CampaignStatus.Draft,
+                Goal = draft.Goal, StartDate = today.AddDays(30), EndDate = today.AddDays(60), CreatedAt = DateTime.UtcNow.AddDays(-2)
+            },
+            new Campaign
+            {
+                BrandId = brand.Id, Title = completed.Title, Type = completed.Type, Status = CampaignStatus.Completed,
+                Goal = completed.Goal, StartDate = today.AddDays(-90), EndDate = today.AddDays(-60), CreatedAt = DateTime.UtcNow.AddDays(-100)
+            });
+        await context.SaveChangesAsync();
     }
 
     // ---- R3: products and collections -------------------------------------------

@@ -469,3 +469,37 @@ Seed state used: Complaint 1 = member ? GadgetHub (FakeBrand, Open, only Submitt
 | W | POST Delete without anti-forgery token | 400 | Passed (HTTP-level) |
 | X | Product image upload validation | same `ImageStorageService` checks as R2 tests J–L | Pass (code review) |
 | Y | Delete confirmation dialogs, "#products" tab link from product breadcrumb | works in the browser | Not run (requires browser) |
+
+## R4 Brand Campaigns & Promotions (EXECUTED — real HTTP, curl with per-user cookie jars, anti-forgery tokens scraped per page, ConcurrencyToken read from the DB; DB read back with the mysql client)
+
+| # | Test | Expected | Status |
+|---|---|---|---|
+| A | Seeder | per brand: 1 Active (with 1 promotion), 1 Draft, 1 Completed campaign | Passed (HTTP-level) |
+| B | Guest `/Campaign` | only Active, not-ended campaigns: Winter Drop Launch, Smartwatch Week, Healthy January | Passed (HTTP-level) |
+| C | Filter by type Discount / category Food / keyword `smart` | Smartwatch Week / Healthy January / Smartwatch Week | Passed (HTTP-level) |
+| D | `Type=Nope` | filter ignored, 200 | Passed (HTTP-level) |
+| E | Brand page Campaigns tab (Urban Threads) | "Campaigns 1" badge, Current and Past sections, "Up to 15% off" | Passed (HTTP-level) |
+| F | Guest opens Active / Draft / Completed campaign | 200 with promotion code and "Valid now" / 404 / 200 | Passed (HTTP-level) |
+| G | Owner opens own Draft | Edit, Launch, Cancel, Delete draft actions shown | Passed (HTTP-level) |
+| H | owner2 opens owner1's Draft | 404 | Passed (HTTP-level) |
+| I | Manage own brand / other owner's brand / as Member | 200 / 404 / AccessDenied | Passed (HTTP-level) |
+| J | Create with end date before start date | "The end date must be on or after the start date." | Passed (HTTP-level) |
+| K | Create valid campaign | 302 to Details; status Draft (0) | Passed (HTTP-level) |
+| L | owner2 creates a campaign for brand 1 | 404 | Passed (HTTP-level) |
+| M | Promotion with code `winter15` (already used in another campaign of the brand) | "The code WINTER15 is already used by another promotion of this brand." | Passed (HTTP-level) |
+| N | Promotion dates outside the campaign | "Promotion dates must be within the campaign (start to end)." | Passed (HTTP-level) |
+| O | Promotion discount 95% | "Discount must be between 1 and 90 percent." | Passed (HTTP-level) |
+| P | Valid promotion with code `test-10` | added; stored upper-case `TEST-10` | Passed (HTTP-level) |
+| Q | Launch with the token from before the promotion was added | "This campaign was changed by someone else. Please refresh and try again."; still Draft | Passed (HTTP-level) |
+| R | owner2 launches owner1's campaign | 404 | Passed (HTTP-level) |
+| S | Launch with current token | Active (1); campaign appears on the public list | Passed (HTTP-level) |
+| T | Launch again / delete an Active campaign | "Only a Draft campaign can be launched." / "Only Draft campaigns can be deleted. Cancel it instead." | Passed (HTTP-level) |
+| U | Edit with a stale token | stale message | Passed (HTTP-level) |
+| V | Edit end date so an existing promotion falls outside | "Some promotions fall outside the new dates. Adjust or delete them first." | Passed (HTTP-level) |
+| W | Complete; then Cancel / Edit / delete a promotion of the Completed campaign | Completed (2); then "Only a Draft or Active campaign can be cancelled." / "can no longer be edited" / "Promotions of a Completed campaign can no longer be changed." | Passed (HTTP-level) |
+| X | Launch a Draft whose end date has passed | "This campaign's end date has passed. Edit the dates before launching." | Passed (HTTP-level) |
+| Y | Delete a Draft | 302 to Manage; campaign and its promotions removed | Passed (HTTP-level) |
+| Z | POST Cancel without anti-forgery token | 400 | Passed (HTTP-level) |
+| AA | Confirm dialogs on Complete/Cancel/Delete | shown in the browser | Not run (requires browser) |
+
+Test campaigns were deleted afterwards (9 seeded campaigns and 3 promotions remain).

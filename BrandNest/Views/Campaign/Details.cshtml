@@ -1,0 +1,158 @@
+@model BrandNest.ViewModels.CampaignDetailsViewModel
+@{
+    var c = Model.Campaign;
+    ViewData["Title"] = c.Title;
+    ViewData["ActivePage"] = Model.IsOwner ? "MyBrands" : "Campaigns";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        @if (Model.IsOwner)
+        {
+            <li class="breadcrumb-item"><a asp-controller="BrandPage" asp-action="Mine">My Brands</a></li>
+            <li class="breadcrumb-item"><a asp-action="Manage" asp-route-id="@c.BrandId">@c.BrandName campaigns</a></li>
+        }
+        else
+        {
+            <li class="breadcrumb-item"><a asp-action="Index">Campaigns</a></li>
+            <li class="breadcrumb-item"><a asp-controller="BrandPage" asp-action="Details" asp-route-id="@c.BrandId" asp-fragment="campaigns">@c.BrandName</a></li>
+        }
+        <li class="breadcrumb-item active" aria-current="page">@c.Title</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <span class="badge bg-info-subtle text-info-emphasis">@c.Type</span>
+                    <partial name="_CampaignStatusBadge" model="c.Status" />
+                    @if (c.IsUpcoming)
+                    {
+                        <span class="badge bg-warning text-dark">Starts @c.StartDate.ToString("MMM d, yyyy")</span>
+                    }
+                </div>
+                <h1 class="h3 mb-1">@c.Title</h1>
+                <p class="mb-2">
+                    by <a asp-controller="BrandPage" asp-action="Details" asp-route-id="@c.BrandId">@c.BrandName</a>
+                    <partial name="_VerifiedBadge" model="c.BrandIsVerified" />
+                </p>
+                <p class="text-muted mb-3">@c.StartDate.ToString("MMMM d, yyyy") – @c.EndDate.ToString("MMMM d, yyyy")</p>
+                <h2 class="h6">Goal</h2>
+                <p>@c.Goal</p>
+                @if (!string.IsNullOrEmpty(c.Description))
+                {
+                    <h2 class="h6">About this campaign</h2>
+                    <p style="white-space:pre-line;">@c.Description</p>
+                }
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Promotions</span>
+                @if (Model.CanManagePromotions)
+                {
+                    <a asp-action="AddPromotion" asp-route-campaignId="@c.Id" class="btn btn-sm btn-outline-primary">+ Add promotion</a>
+                }
+            </div>
+            @if (Model.Promotions.Count == 0)
+            {
+                <div class="card-body text-muted">No promotions for this campaign.</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var p in Model.Promotions)
+                    {
+                        <li class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="fw-semibold">
+                                        @p.Title
+                                        @if (p.DiscountPercent.HasValue)
+                                        {
+                                            <span class="badge bg-danger ms-1">@p.DiscountPercent% off</span>
+                                        }
+                                        @if (p.IsCurrent)
+                                        {
+                                            <span class="badge bg-success-subtle text-success-emphasis ms-1">Valid now</span>
+                                        }
+                                    </div>
+                                    @if (!string.IsNullOrEmpty(p.Code))
+                                    {
+                                        <div class="small">Code: <code class="fs-6">@p.Code</code></div>
+                                    }
+                                    @if (!string.IsNullOrEmpty(p.Description))
+                                    {
+                                        <div class="small text-muted">@p.Description</div>
+                                    }
+                                    <div class="small text-muted">Valid @p.ValidFrom.ToString("MMM d") – @p.ValidTo.ToString("MMM d, yyyy")</div>
+                                </div>
+                                @if (Model.CanManagePromotions)
+                                {
+                                    <div class="text-nowrap">
+                                        <a asp-action="EditPromotion" asp-route-id="@p.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                        <form asp-action="DeletePromotion" asp-route-id="@p.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this promotion?');">
+                                            <input type="hidden" name="concurrencyToken" value="@Model.ConcurrencyToken" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                        </form>
+                                    </div>
+                                }
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+
+    @if (Model.IsOwner)
+    {
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">Owner actions</div>
+                <div class="card-body d-grid gap-2">
+                    @if (Model.CanEdit)
+                    {
+                        <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-outline-secondary">Edit campaign</a>
+                    }
+                    @if (Model.CanLaunch)
+                    {
+                        <form asp-action="Launch" asp-route-id="@c.Id" method="post" class="d-grid">
+                            <input type="hidden" name="concurrencyToken" value="@Model.ConcurrencyToken" />
+                            <button type="submit" class="btn btn-success">Launch campaign</button>
+                        </form>
+                    }
+                    @if (Model.CanComplete)
+                    {
+                        <form asp-action="Complete" asp-route-id="@c.Id" method="post" class="d-grid" onsubmit="return confirm('Mark this campaign as completed? This cannot be undone.');">
+                            <input type="hidden" name="concurrencyToken" value="@Model.ConcurrencyToken" />
+                            <button type="submit" class="btn btn-primary">Mark as completed</button>
+                        </form>
+                    }
+                    @if (Model.CanCancel)
+                    {
+                        <form asp-action="Cancel" asp-route-id="@c.Id" method="post" class="d-grid" onsubmit="return confirm('Cancel this campaign? This cannot be undone.');">
+                            <input type="hidden" name="concurrencyToken" value="@Model.ConcurrencyToken" />
+                            <button type="submit" class="btn btn-outline-warning">Cancel campaign</button>
+                        </form>
+                    }
+                    @if (Model.CanDelete)
+                    {
+                        <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-grid" onsubmit="return confirm('Delete this draft campaign?');">
+                            <input type="hidden" name="concurrencyToken" value="@Model.ConcurrencyToken" />
+                            <button type="submit" class="btn btn-outline-danger">Delete draft</button>
+                        </form>
+                    }
+                    @if (!Model.CanEdit)
+                    {
+                        <p class="small text-muted mb-0">This campaign is @c.Status.ToString().ToLower() and can no longer be changed.</p>
+                    }
+                </div>
+            </div>
+            <p class="small text-muted mt-2">Created @Model.CreatedAt.ToString("yyyy-MM-dd")</p>
+        </div>
+    }
+</div>

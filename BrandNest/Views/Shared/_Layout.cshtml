@@ -28,6 +28,10 @@
                     <li class="nav-item">
                         <a class="nav-link @(ViewData["ActivePage"] as string == "Products" ? "active" : "")" asp-area="" asp-controller="Product" asp-action="Browse">Products</a>
                     </li>
+                    @* R4 Campaigns: active campaigns, open to everyone. *@
+                    <li class="nav-item">
+                        <a class="nav-link @(ViewData["ActivePage"] as string == "Campaigns" ? "active" : "")" asp-area="" asp-controller="Campaign" asp-action="Index">Campaigns</a>
+                    </li>
                     @* Influencer Discovery is authorized for all authenticated roles (BrandOwner, Influencer, Member, Admin). *@
                     @if (User.Identity?.IsAuthenticated == true)
                     {

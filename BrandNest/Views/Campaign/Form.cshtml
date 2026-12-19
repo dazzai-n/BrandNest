@@ -1,0 +1,74 @@
+@model BrandNest.ViewModels.CampaignFormViewModel
+@using BrandNest.Models
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "New Campaign" : "Edit Campaign";
+    ViewData["ActivePage"] = "MyBrands";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="BrandPage" asp-action="Mine">My Brands</a></li>
+        <li class="breadcrumb-item"><a asp-action="Manage" asp-route-id="@Model.BrandId">@Model.BrandName campaigns</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@(isNew ? "New campaign" : Model.Title)</li>
+    </ol>
+</nav>
+
+<h1 class="h2 mb-4">@(isNew ? "New Campaign" : "Edit Campaign")</h1>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post" asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.Id)">
+                    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+                    <input type="hidden" asp-for="BrandId" />
+                    <input type="hidden" asp-for="ConcurrencyToken" />
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-8">
+                            <label asp-for="Title" class="form-label"></label>
+                            <input asp-for="Title" class="form-control" />
+                            <span asp-validation-for="Title" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Type" class="form-label"></label>
+                            <select asp-for="Type" class="form-select" asp-items="Html.GetEnumSelectList<CampaignType>()"></select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Goal" class="form-label"></label>
+                        <input asp-for="Goal" class="form-control" placeholder="e.g. 500 new newsletter sign-ups, or 20% more store visits" />
+                        <span asp-validation-for="Goal" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="StartDate" class="form-label"></label>
+                            <input asp-for="StartDate" type="date" class="form-control" />
+                            <span asp-validation-for="StartDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="EndDate" class="form-label"></label>
+                            <input asp-for="EndDate" type="date" class="form-control" />
+                            <span asp-validation-for="EndDate" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">@(isNew ? "Save as draft" : "Save campaign")</button>
+                    <a asp-action="@(isNew ? "Manage" : "Details")" asp-route-id="@(isNew ? Model.BrandId : Model.Id)" class="btn btn-outline-secondary">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
